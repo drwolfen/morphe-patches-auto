@@ -40,6 +40,10 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.morphe.patches.library)
 
+    // Extension classes referenced from EnableIpsProPatch (DriveOAuth) are consumed automatically:
+    // the Morphe patches plugin wires every subproject under extensions/ into extensionConfiguration
+    // and merges their dex into buildAndroid's classes.dex.
+
     // Used to read exported symbol from ELF libraries
     implementation(libs.jelf)
 

@@ -32,4 +32,5 @@ settings {
     }
 }
 
+include(":extensions:iconpackstudio")
 include(":patches:stub")

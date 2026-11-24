@@ -7,6 +7,7 @@ package standardrepo.morphe.patches.iconpackstudio.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patches.all.misc.extension.sharedExtensionPatch
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -26,10 +27,14 @@ import standardrepo.morphe.compatibility.Compat
  */
 val enableIpsProPatch = bytecodePatch(
     name = "Enable Pro",
-    description = "Unlocks Icon Pack Studio Pro (all premium features). Use this instead of De-Vanced's 'Unlock pro' for 2.5 build 003: that patch only matches the pre-obfuscation IPSPurchaseRepository class.",
+    description = "Unlocks Icon Pack Studio Pro (all premium features incl. Cloud Sync) and fixes Drive sign-in after re-signing via browser OAuth. Use this instead of De-Vanced's 'Unlock pro' for 2.5 build 003: that patch only matches the pre-obfuscation IPSPurchaseRepository class.",
     default = true
 ) {
     compatibleWith(Compat.ICONPACKSTUDIO)
+    // Inject extensions/iconpackstudio.mpe (DriveOAuth) into the patched app's class pool.
+    // Without this dependency the bundle carries the .mpe but no patch merges it, so the
+    // drive.a.j call replacement would reference a missing class and throw NoClassDefFoundError.
+    dependsOn(sharedExtensionPatch("iconpackstudio"))
 
     execute {
         fun growRegisters(impl: Any, extra: Int) {
@@ -80,5 +85,22 @@ val enableIpsProPatch = bytecodePatch(
         val repository = mutableClassDefBy("Lginlemon/flower/ipsLicense/billing/a;")
         val hasProAccess = repository.methods.first { it.name == "b" && it.returnType == "Z" }
         hasProAccess.returnEarly(true)
+
+        // Cloud Sync: drive.a.j asks GMS for a drive.appdata token, but Google validates the
+        // calling package's signing certificate against the OAuth client registered in IPS'
+        // Cloud project. A re-signed APK therefore gets no access token even after an account is
+        // picked - the chooser closes and gdrive_access_token stays unwritten. Route that call
+        // through the extension's loopback browser OAuth (cached token -> silent refresh ->
+        // sign-in), which does not depend on Play Services signature checks.
+        val drive = mutableClassDefBy("Lginlemon/flower/googleDriveSdk/drive/a;")
+        val authorize = drive.methods.first { it.name == "j" && it.parameters.size == 2 }
+        authorize.removeInstructions(0, authorize.implementation!!.instructions.count())
+        authorize.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p1}, Lstandardrepo/morphe/extension/iconpackstudio/DriveOAuth;->authorize(Ljava/lang/Object;Landroid/content/Context;)V
+                return-void
+            """.trimIndent(),
+        )
     }
 }
