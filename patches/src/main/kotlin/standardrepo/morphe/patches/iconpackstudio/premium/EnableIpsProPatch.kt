@@ -8,6 +8,7 @@ package standardrepo.morphe.patches.iconpackstudio.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import standardrepo.morphe.compatibility.Compat
 
@@ -70,5 +71,14 @@ val enableIpsProPatch = bytecodePatch(
         combine.addInstructions(0, block)
 
         check(combine.implementation!!.instructions.count() > 0) { "IPS license combine not patched" }
+
+        // The reactive flow covers Compose/binding consumers (GET PRO button, paywall state),
+        // but several call sites read the synchronous repository predicate L...a;->b()Z instead:
+        // ExportService resolution/watermark checks, cloud-backup availability in preferences,
+        // LibraryFragment's action gating, the community feed's lock flags and WelcomeActivity's
+        // own upsell guard. Force that predicate true as well.
+        val repository = mutableClassDefBy("Lginlemon/flower/ipsLicense/billing/a;")
+        val hasProAccess = repository.methods.first { it.name == "b" && it.returnType == "Z" }
+        hasProAccess.returnEarly(true)
     }
 }
