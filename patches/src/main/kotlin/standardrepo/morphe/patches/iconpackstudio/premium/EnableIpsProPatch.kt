@@ -26,7 +26,7 @@ import standardrepo.morphe.compatibility.Compat
  */
 val enableIpsProPatch = bytecodePatch(
     name = "Enable Pro",
-    description = "Unlocks Icon Pack Studio Pro (all premium features).",
+    description = "Unlocks Icon Pack Studio Pro (all premium features). Use this instead of De-Vanced's 'Unlock pro' for 2.5 build 003: that patch only matches the pre-obfuscation IPSPurchaseRepository class.",
     default = true
 ) {
     compatibleWith(Compat.ICONPACKSTUDIO)

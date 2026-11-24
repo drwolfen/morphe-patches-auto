@@ -80,7 +80,7 @@ object Compat {
         name = "Icon Pack Studio",
         packageName = "ginlemon.iconpackstudio",
         appIconColor = 0x7C4DFF,
-        targets = listOf(AppTarget("2.5 build 003", 250030, isExperimental = true))
+        targets = listOf(AppTarget("2.5 build 003", 250030))
     )
 
     // Entries are appended by the crackpipe generator:
