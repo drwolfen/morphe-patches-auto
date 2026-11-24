@@ -232,95 +232,131 @@ public final class DriveOAuth {
                                       Context appContext) {
         try {
             server.setSoTimeout(LOOPBACK_TIMEOUT_MS);
-            Socket socket = server.accept();
-            socket.setSoTimeout(15_000);
-            InputStream in = socket.getInputStream();
-            String requestLine = readRequestLine(in);
-            Uri uri = Uri.parse("http://localhost" + pathOf(requestLine));
-            String code = uri.getQueryParameter("code");
-            String gotState = uri.getQueryParameter("state");
-
-            if (gotState != null && !gotState.equals(state)) {
-                respond(socket, "Sign-in state mismatch. Return to the app and try again.");
-                deliverFailure(takeWaiters(), "OAuth state mismatch", null);
-                return;
-            }
-            if (code == null || code.isEmpty()) {
-                respond(socket, "No authorization code received. Return to the app and retry.");
-                deliverFailure(takeWaiters(), "Authorization cancelled", null);
-                return;
-            }
-
-            // Persist the code before doing network work: Android can freeze this process while
-            // the browser tab is in front, and a later tap must be able to finish without a new
-            // Google consent round-trip.
-            prefs.edit()
-                    .putString(PREF_PENDING_CODE, code)
-                    .putString(PREF_PENDING_VERIFIER, verifier)
-                    .putString(PREF_PENDING_REDIRECT, redirectUri)
-                    .commit();
-
-            // Bring the app back above Chrome so DNS/network access resumes for this UID before
-            // Android classifies it as a cached (restricted) process. If background activity
-            // starts are denied on some OEM builds, the user returning manually has the same
-            // effect and the retrying token POST below still succeeds.
-            runOnMain(() -> bringAppToForeground(appContext));
-
-            String token;
-            try {
-                token = exchangeCode(code, redirectUri, verifier, prefs);
-            } catch (Throwable t) {
-                Log.w(TAG, "Code exchange failed: " + t);
-                if (isUnknownHost(t)) {
-                    // Android can put this UID in a restricted cached state while Chrome owns the
-                    // foreground; its resolver then returns EAI_NODATA for oauth2.googleapis.com
-                    // although the browser resolves it fine. Retry the POST from inside the tab,
-                    // where DNS is healthy, and hand the tokens back over loopback.
-                    Log.i(TAG, "falling back to browser-side token exchange");
-                    String resultNonce = randomToken(12);
-                    respond(socket, browserExchangePage(code, redirectUri, verifier,
-                            server.getLocalPort(), resultNonce));
-                    closeSocketQuietly(socket);
-                    JSONObject result;
+            // Chrome may open idle/preconnect or favicon sockets before the real redirect; skip
+            // them instead of mistaking the first accept() for an empty authorization response.
+            for (int attempt = 0; attempt < 12; attempt++) {
+                Socket socket;
+                try {
+                    socket = server.accept();
+                } catch (SocketTimeoutException e) {
+                    throw e;
+                }
+                try {
+                    socket.setSoTimeout(15_000);
+                    String requestLine;
                     try {
-                        result = awaitBrowserResult(server, resultNonce);
-                    } catch (Throwable bt) {
-                        Log.w(TAG, "browser-side exchange failed: " + bt);
-                        deliverFailure(takeWaiters(), "Google sign-in did not finish", asException(bt));
+                        requestLine = readRequestLine(socket.getInputStream());
+                    } catch (SocketTimeoutException idle) {
+                        Log.i(TAG, "ignoring idle loopback connection");
+                        continue;
+                    }
+                    Uri uri = Uri.parse("http://localhost" + pathOf(requestLine));
+                    if (requestLine.isEmpty() || !"/".equals(uri.getPath())) {
+                        Log.i(TAG, "ignoring loopback side request: " + pathOf(requestLine));
+                        respond(socket, "");
+                        continue;
+                    }
+
+                    String code = uri.getQueryParameter("code");
+                    String gotState = uri.getQueryParameter("state");
+                    String error = uri.getQueryParameter("error");
+
+                        if (code == null && error == null) {
+                        // Speculative/preconnect GETs to the redirect origin carry no result parameters;
+                        // they must not be mistaken for a cancelled authorization.
+                        Log.i(TAG, "ignoring non-callback loopback request");
+                        respond(socket, "");
+                        continue;
+                    }
+
+                    if (gotState != null && !gotState.equals(state)) {
+                        respond(socket, "Sign-in state mismatch. Return to the app and try again.");
+                        deliverFailure(takeWaiters(), "OAuth state mismatch", null);
                         return;
                     }
-                    if (!result.optBoolean("ok")) {
-                        String err = result.optString("error", "Sign-in failed");
-                        if ("invalid_grant".equals(result.optString("code")))
+                    if (code == null || code.isEmpty()) {
+                        respond(socket, "No authorization code received. Return to the app and retry.");
+                        deliverFailure(takeWaiters(), "Authorization cancelled", null);
+                        return;
+                    }
+
+                    // Persist the code before doing network work: Android can freeze this process while
+                    // the browser tab is in front, and a later tap must be able to finish without a new
+                    // Google consent round-trip.
+                    prefs.edit()
+                            .putString(PREF_PENDING_CODE, code)
+                            .putString(PREF_PENDING_VERIFIER, verifier)
+                            .putString(PREF_PENDING_REDIRECT, redirectUri)
+                            .commit();
+
+                    // Bring the app back above Chrome so DNS/network access resumes for this UID before
+                    // Android classifies it as a cached (restricted) process. If background activity
+                    // starts are denied on some OEM builds, the user returning manually has the same
+                    // effect and the retrying token POST below still succeeds.
+                    runOnMain(() -> bringAppToForeground(appContext));
+
+                    String token;
+                    try {
+                        token = exchangeCode(code, redirectUri, verifier, prefs);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Code exchange failed: " + t);
+                        if (isUnknownHost(t)) {
+                            // Android can put this UID in a restricted cached state while Chrome owns the
+                            // foreground; its resolver then returns EAI_NODATA for oauth2.googleapis.com
+                            // although the browser resolves it fine. Retry the POST from inside the tab,
+                            // where DNS is healthy, and hand the tokens back over loopback.
+                            Log.i(TAG, "falling back to browser-side token exchange");
+                            String resultNonce = randomToken(12);
+                            respond(socket, browserExchangePage(code, redirectUri, verifier,
+                                    server.getLocalPort(), resultNonce));
+                            closeSocketQuietly(socket);
+                            JSONObject result;
+                            try {
+                                result = awaitBrowserResult(server, resultNonce);
+                            } catch (Throwable bt) {
+                                Log.w(TAG, "browser-side exchange failed: " + bt);
+                                deliverFailure(takeWaiters(), "Google sign-in did not finish", asException(bt));
+                                return;
+                            }
+                            if (!result.optBoolean("ok")) {
+                                String err = result.optString("error", "Sign-in failed");
+                                if ("invalid_grant".equals(result.optString("code")))
+                                    clearPendingCode(prefs);
+                                deliverFailure(takeWaiters(), "Authorization failed: " + err,
+                                        new OAuthException(400, result.optString("code"), err));
+                                return;
+                            }
+                            storeToken(prefs, result);
+                            String email = result.optString("email", "");
+                            if (!email.isEmpty()) prefs.edit().putString(PREF_EMAIL, email).apply();
+                            token = result.optString("access_token");
+                            writeAppToken(appContext, token);
                             clearPendingCode(prefs);
-                        deliverFailure(takeWaiters(), "Authorization failed: " + err,
-                                new OAuthException(400, result.optString("code"), err));
+                            refreshUi(appContext);
+                            deliverSuccess(takeWaiters(), appContext, token);
+                            runOnMain(() -> bringAppToForeground(appContext));
+                            return;
+                        }
+                        if (isInvalidGrant(t)) clearPendingCode(prefs);
+                        respond(socket, "<h2>Sign-in failed</h2><p>" + htmlEscape(String.valueOf(
+                                t.getMessage())) + "</p><p>Return to Icon Pack Studio and tap Cloud Sync "
+                                + "again.</p>");
+                        deliverFailure(takeWaiters(), "Authorization failed: " + t.getMessage(),
+                                asException(t));
                         return;
                     }
-                    storeToken(prefs, result);
-                    String email = result.optString("email", "");
-                    if (!email.isEmpty()) prefs.edit().putString(PREF_EMAIL, email).apply();
-                    token = result.optString("access_token");
-                    writeAppToken(appContext, token);
                     clearPendingCode(prefs);
+                    respond(socket, "<h2>Signed in</h2><p>You can close this tab and return to "
+                            + "Icon Pack Studio.</p>");
                     refreshUi(appContext);
                     deliverSuccess(takeWaiters(), appContext, token);
-                    runOnMain(() -> bringAppToForeground(appContext));
-                    return;
+                        return;
+                    } finally {
+                    closeSocketQuietly(socket);
                 }
-                if (isInvalidGrant(t)) clearPendingCode(prefs);
-                respond(socket, "<h2>Sign-in failed</h2><p>" + htmlEscape(String.valueOf(
-                        t.getMessage())) + "</p><p>Return to Icon Pack Studio and tap Cloud Sync "
-                        + "again.</p>");
-                deliverFailure(takeWaiters(), "Authorization failed: " + t.getMessage(),
-                        asException(t));
-                return;
             }
-            clearPendingCode(prefs);
-            respond(socket, "<h2>Signed in</h2><p>You can close this tab and return to "
-                    + "Icon Pack Studio.</p>");
-            refreshUi(appContext);
-            deliverSuccess(takeWaiters(), appContext, token);
+            Log.w(TAG, "no browser redirect received");
+            deliverFailure(takeWaiters(), "Browser never redirected", null);
         } catch (SocketTimeoutException e) {
             deliverFailure(takeWaiters(), "Google sign-in timed out", e);
         } catch (Throwable t) {
@@ -331,7 +367,6 @@ public final class DriveOAuth {
             closeQuietly(server);
         }
     }
-
     private static String exchangeCode(String code, String redirectUri, String verifier,
                                        SharedPreferences prefs) throws IOException {
         JSONObject json = postTokenForm(
