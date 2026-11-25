@@ -261,7 +261,7 @@ public final class DriveOAuth {
                     String gotState = uri.getQueryParameter("state");
                     String error = uri.getQueryParameter("error");
 
-                        if (code == null && error == null) {
+                    if (code == null && error == null) {
                         // Speculative/preconnect GETs to the redirect origin carry no result parameters;
                         // they must not be mistaken for a cancelled authorization.
                         Log.i(TAG, "ignoring non-callback loopback request");
