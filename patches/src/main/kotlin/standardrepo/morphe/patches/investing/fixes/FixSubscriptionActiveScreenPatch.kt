@@ -25,9 +25,14 @@ import standardrepo.morphe.compatibility.Compat
  *
  * Also keeps guest startup off the fake-signup navigation command: `Lxh4` picks `Lvd8`
  * (`FakeSignUpNavigationCommand`) for a subscribed guest and `Lfm8` for the normal startup
- * destination; that field reference is rewritten to `Lfm8` in the emitter and in the nav host
- * handler `Lte0`, so startup lands on the normal destination and in-app "Create account" entries
- * keep working. `Ly5o.b` (`subscription_active`) is pinned to true so the subscription UI variant
+ * destination; that field reference is rewritten to `Lfm8` in the emitter, so startup lands on
+ * the normal destination. Do NOT rewrite it inside the nav host handler `Lte0`: its first marker
+ * comparison must stay `Lvd8`, otherwise the action now carrying `Lfm8` matches that earlier,
+ * higher-priority branch and emits `FakeSignUpNavigationCommand(post_anon_sub)` again — which is
+ * exactly what renders the "Subscription is Active" screen at every launch. With the comparison
+ * left intact the `Lfm8` action falls through to the normal-startup command. In-app "Create
+ * account" entries keep working via their own (unrewritten) handler branches.
+ * `Ly5o.b` (`subscription_active`) is pinned to true so the subscription UI variant
  * is used consistently.
  */
 val hideSubscriptionActiveScreenPatch = bytecodePatch(
@@ -45,8 +50,10 @@ val hideSubscriptionActiveScreenPatch = bytecodePatch(
         show.returnEarly(false)
 
         // Guest startup emits the normal destination command instead of FakeSignUp.
+        // Rewrite ONLY the emitter (`Lxh4`); `Lte0`'s first marker comparison must keep seeing
+        // `Lvd8`, else it intercepts the rewritten `Lfm8` action and re-emits FakeSignUp.
         val target = ImmutableFieldReference("Lfm8;", "a", "Lfm8;")
-        for (clsName in listOf("Lxh4;", "Lte0;")) {
+        for (clsName in listOf("Lxh4;")) {
             val cls = mutableClassDefByOrNull(clsName) ?: continue
             for (m in cls.methods) {
                 val impl = m.implementation ?: continue
@@ -73,7 +80,7 @@ val hideSubscriptionActiveScreenPatch = bytecodePatch(
                     if (ins.opcode == Opcode.IPUT_BOOLEAN &&
                         (ins as? ReferenceInstruction)?.reference?.toString() == "Ly5o;->b:Z"
                     ) {
-                        m.addInstructions(i, "const/4 v2, 0x0")
+                        m.addInstructions(i, "const/4 v2, 0x1")
                         break
                     }
                 }
