@@ -34,6 +34,11 @@ import standardrepo.morphe.compatibility.Compat
  * account" entries keep working via their own (unrewritten) handler branches.
  * `Ly5o.b` (`subscription_active`) is pinned to true so the subscription UI variant
  * is used consistently.
+ *
+ * Never stub (nop) the compiler-generated Compose SAM bodies such as `Le22;->invoke`: those ARE
+ * the content lambdas. Removing their calls leaves selection state updating while composition
+ * stops emitting, so taps on tickers/news/Warren-Buffett rows appear dead until a tab switch forces
+ * recomposition. The `Lqpp.b()` gate alone suppresses the screen; leave invoke bodies untouched.
  */
 val hideSubscriptionActiveScreenPatch = bytecodePatch(
     name = "Remove: Subscription is Active screen",
@@ -86,33 +91,5 @@ val hideSubscriptionActiveScreenPatch = bytecodePatch(
                 }
             }
         }
-        // The tab host still composes the subscription surface from b41.e whenever qpp.b() is
-        // true at runtime; nop that call site so the surface can never be composed there.
-        val b41 = mutableClassDefByOrNull("Lb41;")
-        val host = b41?.methods?.firstOrNull { it.name == "e" && it.implementation != null }
-        val log = java.io.File(System.getProperty("java.io.tmpdir") ?: ".", "site.log")
-        var nops = 0
-        for (cn in listOf("Lb41;", "Le22;", "Lng0;", "Luv4;")) {
-            val cls = mutableClassDefByOrNull(cn) ?: continue
-            for (m in cls.methods) {
-                val impl = m.implementation ?: continue
-                for (i in impl.instructions.indices.reversed()) {
-                    val r = (impl.instructions[i] as? ReferenceInstruction)?.reference?.toString()
-                    if (r != null && (r.startsWith("Lb41;->p") || r.startsWith("Lu31;->e") || (cn == "Le22;" && r.startsWith("Lu35;->r")))) {
-                        m.replaceInstruction(i, "nop")
-                        nops++
-                    }
-                    if (cn == "Le22;" && m.name == "invoke") {
-                        val op = impl.instructions[i].opcode
-                        val rr = (impl.instructions[i] as? ReferenceInstruction)?.reference?.toString()
-                        if ((op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE) && rr != null && !rr.startsWith("Lceh;")) {
-                            m.replaceInstruction(i, "nop")
-                            nops++
-                        }
-                    }
-                }
-            }
-        }
-        log.appendText("SURNOP nops=$nops\n")
     }
 }
