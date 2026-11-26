@@ -83,6 +83,13 @@ object Compat {
         targets = listOf(AppTarget("2.5 build 003", 250030))
     )
 
+    val WASHINGTONPOST = Compatibility(
+        name = "The Washington Post",
+        packageName = "com.washingtonpost.android",
+        appIconColor = 0x1A4C7D,
+        targets = listOf(AppTarget("7.20.1 (3247)", 2279))
+    )
+
     // Entries are appended by the crackpipe generator:
     // val APP_NAME = Compatibility(
     //     name = "App Name",
