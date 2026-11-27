@@ -90,6 +90,13 @@ object Compat {
         targets = listOf(AppTarget("7.20.1 (3247)", 2279))
     )
 
+    val FLITSMEISTER = Compatibility(
+        name = "Flitsmeister",
+        packageName = "nl.flitsmeister",
+        appIconColor = 0x5C0115,
+        targets = listOf(AppTarget("15.2.0", 1295, isExperimental = true))
+    )
+
     // Entries are appended by the crackpipe generator:
     // val APP_NAME = Compatibility(
     //     name = "App Name",
