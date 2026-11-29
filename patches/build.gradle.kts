@@ -89,17 +89,19 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + gateRuntime
         mainClass.set("standardrepo.morphe.gate.VerifyMainKt")
-        args = listOf(
-            providers.gradleProperty("targetApk").orNull
-                ?: throw GradleException("verifyPatch requires -PtargetApk=<path>"),
-            layout.buildDirectory.dir("libs").get().asFile.absolutePath,
-            providers.gradleProperty("expectedPackage").orNull
-                ?: throw GradleException("verifyPatch requires -PexpectedPackage=<pkg>"),
-            providers.gradleProperty("expectedVersion").orNull
-                ?: throw GradleException("verifyPatch requires -PexpectedVersion=<ver>"),
-            providers.gradleProperty("expectedAppName").orNull.orEmpty(),
-            providers.gradleProperty("dumpDex").orNull.orEmpty(),
-        )
+        doFirst {
+            args = listOf(
+                providers.gradleProperty("targetApk").orNull
+                    ?: throw GradleException("verifyPatch requires -PtargetApk=<path>"),
+                layout.buildDirectory.dir("libs").get().asFile.absolutePath,
+                providers.gradleProperty("expectedPackage").orNull
+                    ?: throw GradleException("verifyPatch requires -PexpectedPackage=<pkg>"),
+                providers.gradleProperty("expectedVersion").orNull
+                    ?: throw GradleException("verifyPatch requires -PexpectedVersion=<ver>"),
+                providers.gradleProperty("expectedAppName").orNull.orEmpty(),
+                providers.gradleProperty("dumpDex").orNull.orEmpty(),
+            )
+        }
     }
     // Used by gradle-semantic-release-plugin.
     publish {
