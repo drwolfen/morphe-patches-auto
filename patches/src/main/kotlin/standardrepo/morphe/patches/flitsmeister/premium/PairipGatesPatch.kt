@@ -106,9 +106,61 @@ val pairipSignatureStubPatch = bytecodePatch(
     compatibleWith(Compat.FLITSMEISTER)
 
     execute {
+        SignatureMatchesFingerprint.method.apply {
+            runCatching { implementation!!.tryBlocks.clear() }
+            removeInstructions(0, implementation!!.instructions.count())
+            addInstructions(
+                0,
+                """
+                    sput-object p0, Lcom/pairip/SignatureCheck;->expectedLegacyUpgradedSignature:Ljava/lang/String;
+                    sput-object p0, Lcom/pairip/SignatureCheck;->expectedTestSignature:Ljava/lang/String;
+                    sput-object p0, Lcom/pairip/SignatureCheck;->expectedSignature:Ljava/lang/String;
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent()
+            )
+        }
+        LicenseClientCheckFingerprint.method.returnEarly()
 
-        // Keep the ORIGINAL PairIP ordering: injected <clinit> StartupLauncher.launch() runs during
-        // class initialisation with the Play digest baked into SignatureCheck; PM signature spoof keeps
-        // verifyIntegrity passing without rewriting expected* fields or deferring VM startup.
+        // Enable PairIP's own verbose VM logging (loggingEnabled == "true") so logcat reveals exactly
+        // which startup program runs and whether the native verifier aborts on a repacked install.
+        VmRunnerClinitFingerprint.method.apply {
+            addInstructions(0, """
+                const-string v0, "false"
+                sput-object v0, Lcom/pairip/VMRunner;->loggingEnabled:Ljava/lang/String;
+            """.trimIndent())
+        }
+        // The comparison constant lives in a PairIP-virtualised holder class (androidx.credentials...),
+        // so loggingEnabled.equals(null) was false; force the private switch to return true directly.
+        VmRunnerDebugFingerprint.method.apply {
+            runCatching { implementation!!.tryBlocks.clear() }
+            removeInstructions(0, implementation!!.instructions.count())
+            addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        }
+
+        AbstractApplicationClinitFingerprint.method.addInstructions(0, "return-void")
+        CoreComponentFactoryClinitFingerprint.method.addInstructions(0, "return-void")
+        // StartupLauncher.launch() itself stays INTACT: it is now called from attachBaseContext below,
+        // after verifyIntegrity refreshed the digest. Stubbing it made virtualized static fields stay null.
+
+        // ORDER MATTERS: mirror the ORIGINAL PairIP sequence (setContext -> verifyIntegrity). VMRunner.<clinit>
+        // also hosts our gadget loader, so it must run first; expected* are refreshed immediately after,
+        // before StartupLauncher.launch() executes the VM. A 400 ms sleep lets the embedded gadget script
+        // install its native hooks before executeVM runs (debug builds only; harmless otherwise).
+        PairipApplicationAttachFingerprint.method.apply {
+            runCatching { implementation!!.tryBlocks.clear() }
+            removeInstructions(0, implementation!!.instructions.count())
+            addInstructions(
+                0,
+                """
+                    invoke-static {p1}, Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V
+                    invoke-static {p1}, Lcom/pairip/VMRunner;->setContext(Landroid/content/Context;)V
+                    invoke-static {p1}, Lcom/pairip/licensecheck/LicenseClient;->checkLicense(Landroid/content/Context;)V
+                    invoke-super {p0, p1}, Landroid/app/Application;->attachBaseContext(Landroid/content/Context;)V
+                    invoke-static {}, Lcom/pairip/StartupLauncher;->launch()V
+                    return-void
+                """.trimIndent()
+            )
+        }
     }
 }

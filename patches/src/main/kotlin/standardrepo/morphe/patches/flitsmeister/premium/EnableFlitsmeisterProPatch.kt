@@ -7,12 +7,17 @@ package standardrepo.morphe.patches.flitsmeister.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import standardrepo.morphe.compatibility.Compat
 
 /**
@@ -43,5 +48,35 @@ val enableFlitsmeisterProPatch = bytecodePatch(
     dependsOn(pairipSignatureStubPatch)
 
     execute {
+        for (fp in listOf(ProStatusBFingerprint, ProStatusCFingerprint, ProStatusDFingerprint)) {
+            fp.method.returnEarly(true)
         }
+
+        // Root seed: the Compose subscription flows read a static singleton `Lole` seeded with
+        // Boolean.FALSE at class init; until the first prefs listener/z() refresh fires every Pro
+        // surface still renders its "Upgrade to PRO" gate and the settings switch looks disabled.
+        // Repoint that single FALSE sget-object (same instruction length) at the adjacent TRUE
+        // constant so isPro/isProPlus start true even before any refresh runs.
+        val ole = mutableClassDefByOrNull("Lole;") ?: error("PRO: no Lole status singleton")
+        var flipped = 0
+        for (m in ole.methods.filter { it.name == "<clinit>" }) {
+            val impl = m.implementation ?: continue
+            for (i in impl.instructions.indices) {
+                val ins = impl.instructions[i]
+                if (ins.opcode != Opcode.SGET_OBJECT) continue
+                val ref = (ins as? ReferenceInstruction)?.reference?.toString() ?: continue
+                if (ref != "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;") continue
+                val reg = (ins as OneRegisterInstruction).registerA
+                m.replaceInstruction(
+                    i,
+                    BuilderInstruction21c(
+                        Opcode.SGET_OBJECT, reg,
+                        ImmutableFieldReference("Ljava/lang/Boolean;", "TRUE", "Ljava/lang/Boolean;")
+                    )
+                )
+                flipped++
+            }
+        }
+        check(flipped >= 1) { "PRO: Lole.<clinit> Boolean.FALSE seed missing" }
+    }
 }

@@ -7,8 +7,7 @@ package standardrepo.morphe.patches.flitsmeister.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.util.returnEarly
 import standardrepo.morphe.compatibility.Compat
 
 /** LBA ads gate: true = this user still sees route-based advertisements. */
@@ -41,17 +40,6 @@ val removeFlitsmeisterAdsPatch = bytecodePatch(
     compatibleWith(Compat.FLITSMEISTER)
 
     execute {
-        // Equal-length in-place rewrite: keep instruction count identical so dex layout/offsets
-        // (which PairIP's native VM hashes) do not shift.
-        val m = AdsGateFingerprint.method
-        val impl = m.implementation!!
-        val n = impl.instructions.count()
-        var reg = 0
-        for (ins in impl.instructions) {
-            if (ins is OneRegisterInstruction) { reg = ins.registerA; break }
-        }
-        for (i in 1 until n - 1) m.replaceInstruction(i, "nop")
-        m.replaceInstruction(0, "const/4 v$reg, 0x0")
-        m.replaceInstruction(n - 1, "return v$reg")
+        AdsGateFingerprint.method.returnEarly(false)
     }
 }

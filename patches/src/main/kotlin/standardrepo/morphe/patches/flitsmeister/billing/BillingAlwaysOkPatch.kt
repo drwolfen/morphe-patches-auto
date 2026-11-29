@@ -89,5 +89,8 @@ val billingAlwaysOkPatch = bytecodePatch(
             }
         }
 
+        forceResultCode(BillingSetupFingerprint, insertAtStart = true)
+        forceResultCode(PurchasesUpdatedFingerprint, insertAtStart = true)
+        forceResultCode(SkuDetailsQueryFingerprint, insertAtStart = false)
     }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+[0.498.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.497.0...v0.498.0) (2026-11-29)
+
+### Features
+
+* **Flitsmeister:** Enable Pro for 15.2.0 ([94337f6](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/94337f6))
+
 ## [0.497.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.496.0...v0.497.0) (2026-11-29)
 
 ### Features
@@ -4459,13 +4465,4 @@
 * **Investing:** Enable Premium for 6.52 ([b996ff4](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/b996ff4))
 * **Bend:** Enable Premium for 7.8.0
 * **Duolingo:** Enable Premium for 6.101.2
-* **Sleep:** Enable Premium for 20261006
-
-## [0.52.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.51.0...v0.52.0) (2026-10-18)
-
-### Features
-
-* **Duolingo:** Enable Premium for 6.101.2 ([2355d12](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/2355d12))
-* **Bend:** Enable Premium for 7.8.0
-* **Investing:** Enable Premium for 6.52
 * **Sleep:** Enable Premium for 20261006
