@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.497.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.496.0...v0.497.0) (2026-11-29)
+
+### Features
+
+* **Duolingo:** Enable Max for 6.105.2 ([53d9d83](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/53d9d83))
+
 [0.496.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.495.0...v0.496.0) (2026-11-28)
 
 ### Features
