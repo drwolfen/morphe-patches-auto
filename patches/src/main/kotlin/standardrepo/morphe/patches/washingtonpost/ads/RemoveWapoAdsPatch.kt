@@ -79,11 +79,15 @@ val removeWapoAdsPatch = bytecodePatch(
         )
 
         // Upstream subscriber publisher used by settings and profile refresh paths.
+        // Lfod is a Kotlin INTERFACE (MutableStateFlow); setValue must be invoked with
+        // invoke-interface. A plain `invoke-virtual` here passes the gate but ART throws
+        // IncompatibleClassChangeError ("Found interface fod, but class was expected")
+        // on every cold start from nef.j -> nef.m -> startup coroutine.
         rewrite(
             """
                 sget-object v0, Lnef;->d:Lfod;
                 sget-object v1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                invoke-virtual {v0, v1}, Lfod;->setValue(Ljava/lang/Object;)V
+                invoke-interface {v0, v1}, Lfod;->setValue(Ljava/lang/Object;)V
                 return-void
             """,
             "Lnef;", "j"

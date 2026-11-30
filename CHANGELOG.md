@@ -1,5 +1,11 @@
 # Changelog
 
+[0.500.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.499.0...v0.500.0) (2026-11-30)
+
+### Features
+
+* **The Washington Post:** Enable Premium for 7.20.1 (3247) ([4ab7b90](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/4ab7b90))
+
 ## [0.499.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.498.0...v0.499.0) (2026-11-30)
 
 ### Features
@@ -4462,13 +4468,4 @@
 * **Bend:** Enable Premium for 7.8.0 ([76e52bd](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/76e52bd))
 * **Duolingo:** Enable Premium for 6.101.2
 * **Investing:** Enable Premium for 6.52
-* **Sleep:** Enable Premium for 20261006
-
-## [0.53.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.52.0...v0.53.0) (2026-10-18)
-
-### Features
-
-* **Investing:** Enable Premium for 6.52 ([b996ff4](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/b996ff4))
-* **Bend:** Enable Premium for 7.8.0
-* **Duolingo:** Enable Premium for 6.101.2
 * **Sleep:** Enable Premium for 20261006
