@@ -140,8 +140,14 @@ val pairipSignatureStubPatch = bytecodePatch(
 
         AbstractApplicationClinitFingerprint.method.addInstructions(0, "return-void")
         CoreComponentFactoryClinitFingerprint.method.addInstructions(0, "return-void")
-        // StartupLauncher.launch() itself stays INTACT: it is now called from attachBaseContext below,
-        // after verifyIntegrity refreshed the digest. Stubbing it made virtualized static fields stay null.
+
+        // Flitsmeister-specific exception to the generic "never stub launch" rule: in this dex set
+        // StartupLauncher.launch is the ONLY caller of VMRunner.invoke (verified by dexdump over all 7
+        // dexes; no app class invokes the VM), so making it inert removes every native startup gate —
+        // including the .IAP licence program that opens play.google.com/store/license/paywall on a
+        // side-loaded install — while leaving ALL feature code pure-dex. Device-proven: Onboarding +
+        // login render and stay up with zero Play Store VIEW intents.
+        StartupLauncherLaunchFingerprint.method.returnEarly()
 
         // ORDER MATTERS: mirror the ORIGINAL PairIP sequence (setContext -> verifyIntegrity). VMRunner.<clinit>
         // also hosts our gadget loader, so it must run first; expected* are refreshed immediately after,

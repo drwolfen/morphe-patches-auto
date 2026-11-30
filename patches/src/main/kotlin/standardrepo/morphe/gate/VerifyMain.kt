@@ -209,7 +209,24 @@ fun main(args: Array<String>) {
     // Resource patches only run when the config opts into resource decoding; the default is NONE,
     // which silently skips every resourcePatch (their execute() never fires). The setter is
     // `internal` (mangled), so reach it reflectively.
-    val config = PatcherConfig(apkFile = apk, temporaryFilesPath = workspace)
+    // Bytecode mode must be chosen at CONSTRUCTION (`useBytecodeMode` is immutable); STRIP_FAST
+    // merges changed classes from different input dex files without re-sorting strings, and ART
+    // rejects that with "Out-of-order string_ids" on Flitsmeister's 7-dex PairIP layout. FULL
+    // rebuilds each touched dex through the sorter; selectable via CRACKPIPE_BYTECODE_MODE.
+    val bytecodeMode = app.morphe.patcher.dex.BytecodeMode.valueOf(
+        System.getenv("CRACKPIPE_BYTECODE_MODE")?.takeIf { it.isNotBlank() } ?: "FULL"
+    )
+    println("GATE bytecode mode=$bytecodeMode")
+    val config = PatcherConfig(
+        apkFile = apk,
+        temporaryFilesPath = workspace,
+        keepArchitectures = emptySet(),
+        useBytecodeMode = bytecodeMode,
+        verifier = app.morphe.patcher.dex.NoOpDexVerifier,
+        fileWorkspacePath = null,
+        targetPatcherVersion = "",
+        validate = false,
+    )
     runCatching {
         val m = PatcherConfig::class.java.getDeclaredMethod(
             "setResourceMode\$morphe_patcher",
@@ -235,6 +252,13 @@ fun main(args: Array<String>) {
         }
         val result = patcher.get()
         for (d in result.dexFiles) patched[d.name] = d.stream.readBytes()
+        // Optional: persist the exact patched dex bytes so a device test can be assembled from
+        // them without re-running the whole gate (CRACKPIPE_DUMP=<dir-name>).
+        System.getenv("CRACKPIPE_DUMP")?.takeIf { it.isNotBlank() }?.let { dirName ->
+            val outDir = workspace.resolve(dirName).apply { mkdirs() }
+            for ((n, b) in patched) outDir.resolve(n).writeBytes(b)
+            println("GATE dumped ${patched.size} dex file(s) -> $outDir")
+        }
         result.resources?.let { res ->
             patchedResourcesApk = res.resourcesApk
             patchedOtherResources = res.otherResources
