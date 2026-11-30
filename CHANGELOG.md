@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.499.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.498.0...v0.499.0) (2026-11-30)
+
+### Features
+
+* **Flitsmeister:** Enable Pro for 15.2.0 ([4647dfb](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/4647dfb))
+
 [0.498.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.497.0...v0.498.0) (2026-11-29)
 
 ### Features
