@@ -230,9 +230,6 @@ val pairipSignatureStubPatch = bytecodePatch(
         // injected String holder (no bake), deferring VM start until after attachBaseContext's digest
         // refresh. Disables all rewrites that assume a gutted VM.
         val vmAlive = System.getenv("CRACKPIPE_FM_VM_ALIVE") != null
-        java.io.File("/home/ydj/.hermes/cache/scratch/gate_debug.txt").appendText(
-            "vmAlive=$vmAlive env=${System.getenv("CRACKPIPE_FM_VM_ALIVE")}\n"
-        )
 
         SignatureMatchesFingerprint.method.apply {
             runCatching { implementation!!.tryBlocks.clear() }
@@ -419,7 +416,7 @@ val pairipSignatureStubPatch = bytecodePatch(
                 )
                 pairipApp.methods.add(MutableMethod(guardMethod))
             }
-        }.onFailure { java.io.File("/home/ydj/.hermes/cache/scratch/guard.log").appendText("GUARDERR $it\n") }
+        }.onFailure { /* best-effort guard; never fail the patch on logging */ }
 
         // The VM is gutted (launch() inert, no explicit start), so the .IAP program never assigns the
         // injected String holders. Bake every holder read to a literal; values that must match real

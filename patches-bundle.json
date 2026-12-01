@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T16:41:12",
-  "description": "# 0.504.0\n\nEnable Pro for com.imdb.mobile v9.3.7.109370600 (auto-generated).",
-  "download_url": "https://codeberg.org/StandardRepo/morphe-patches-auto/releases/download/v0.504.0/patches-0.504.0.mpp",
+  "created_at": "2026-12-01T16:55:55",
+  "description": "# 0.505.0\n\nEnable Pro for nl.flitsmeister v15.2.0 (auto-generated).",
+  "download_url": "https://codeberg.org/StandardRepo/morphe-patches-auto/releases/download/v0.505.0/patches-0.505.0.mpp",
   "signature_download_url": "",
-  "version": "0.504.0"
+  "version": "0.505.0"
 }
