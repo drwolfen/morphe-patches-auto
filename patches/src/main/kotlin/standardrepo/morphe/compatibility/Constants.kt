@@ -97,6 +97,13 @@ object Compat {
         targets = listOf(AppTarget("15.2.0", 1295, isExperimental = true))
     )
 
+    val IMDB = Compatibility(
+        name = "Imdb",
+        packageName = "com.imdb.mobile",
+        appIconColor = 0xDA19C8,
+        targets = listOf(AppTarget("9.3.7.109370600", 109370600, isExperimental = true))
+    )
+
     // Entries are appended by the crackpipe generator:
     // val APP_NAME = Compatibility(
     //     name = "App Name",
