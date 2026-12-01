@@ -67,9 +67,9 @@ val billingAlwaysOkPatch = bytecodePatch(
         fun forceResultCode(fp: Fingerprint, insertAtStart: Boolean) {
             val m = fp.method
             if (insertAtStart) {
-                // regs: p0=this, p1=BillingResult in the last parameter register.
+                // p0=this; the first non-this parameter (BillingResult) sits at registerCount - paramCount.
                 val impl = m.implementation!!
-                val paramReg = impl.registerCount - 1
+                val paramReg = impl.registerCount - m.parameters.size
                 m.addInstructions(
                     0,
                     """

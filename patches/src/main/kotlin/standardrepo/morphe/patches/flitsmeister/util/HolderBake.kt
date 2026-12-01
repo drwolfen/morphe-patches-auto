@@ -147,6 +147,15 @@ fun BytecodePatchContext.bakeFlitsmeisterHolders(knownHolderValues: Map<String, 
                 }
                 val value = knownHolderValues[key] ?: when {
                     reflect[key].orEmpty().isNotEmpty() -> reflect[key]!!
+                    // Hilt lazy-map keys are the canonical ViewModel class names; PairIP hoists their
+                    // static finals into holder fields, so without this every factory entry collides on "id".
+                    ref.name == "lazyClassKeyName" && (
+                        ref.definingClass.endsWith("_HiltModules_KeyModule_Provide_LazyMapKey;") ||
+                            ref.definingClass.endsWith("_HiltModules_BindsModule_Binds_LazyMapKey;")
+                        ) -> ref.definingClass.removePrefix("L").removeSuffix(";")
+                        .replace("/", ".")
+                        .removeSuffix("_HiltModules_KeyModule_Provide_LazyMapKey")
+                        .removeSuffix("_HiltModules_BindsModule_Binds_LazyMapKey")
                     k[6] > 0 && algo.containsKey(key) -> algo[key]!!
                     k[5] > 0 -> "UTF-8"
                     cast.isNotEmpty() -> serviceNames[cast] ?: "window"
@@ -157,8 +166,15 @@ fun BytecodePatchContext.bakeFlitsmeisterHolders(knownHolderValues: Map<String, 
                     k[4] > 0 -> "SELECT 1"
                     else -> "id"
                 }
+                // Smali literals are single-line: escape line breaks/tabs too, or the inline compiler splits the instruction.
+                val escaped = value
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\n", "\\n")
+                    .replace("\r", "\\r")
+                    .replace("\t", "\\t")
                 val r = (i as OneRegisterInstruction).registerA
-                target.replaceInstruction(idx, "const-string v$r, \"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+                target.replaceInstruction(idx, "const-string v$r, \"$escaped\"")
             }
         }
     }
