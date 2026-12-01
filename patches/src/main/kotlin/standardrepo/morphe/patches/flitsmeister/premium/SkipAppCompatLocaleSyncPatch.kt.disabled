@@ -1,0 +1,35 @@
+/**
+ * Copyright 2026 crackpipe
+ * Hand-written for nl.flitsmeister 15.2.0 (1295).
+ *
+ * AppCompatDelegate schedules syncRequestedAndStoredLocales on a background SerialExecutor; that path
+ * reaches AppLocalesStorageHelper.readLocales -> ContextImpl.openFileInput(null) because the virtualised
+ * locale file-name constant is null with the PairIP VM inert, and the uncaught NPE kills the process.
+ * Locale syncing to the framework is cosmetic here, so the method returns immediately.
+ */
+
+package standardrepo.morphe.patches.flitsmeister.premium
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.bytecodePatch
+import standardrepo.morphe.compatibility.Compat
+
+object AppCompatSyncLocalesFingerprint : Fingerprint(
+    definingClass = "Landroidx/appcompat/app/AppCompatDelegate;",
+    name = "syncLocalesToFramework",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;")
+)
+
+val skipAppCompatLocaleSyncPatch = bytecodePatch(
+    name = "Skip appcompat locale sync",
+    description = "Skips AppCompatDelegate.syncLocalesToFramework, whose background file read dereferences a null virtualised constant and crashes the process.",
+    default = false
+) {
+    compatibleWith(Compat.FLITSMEISTER)
+
+    execute {
+        AppCompatSyncLocalesFingerprint.method.addInstructions(0, "return-void")
+    }
+}

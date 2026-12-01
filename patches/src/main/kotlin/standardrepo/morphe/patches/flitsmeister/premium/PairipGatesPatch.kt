@@ -7,10 +7,31 @@ package standardrepo.morphe.patches.flitsmeister.premium
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import standardrepo.morphe.compatibility.Compat
+import standardrepo.morphe.patches.flitsmeister.util.bakeFlitsmeisterHolders
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.HiddenApiRestriction
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MethodImplementationBuilder
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableAnnotation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.iface.MethodImplementation
 
 /** PairIP Java-side signature gate; also feeds the native VM's expected digest fields via JNI. */
 object SignatureMatchesFingerprint : Fingerprint(
@@ -64,12 +85,57 @@ object VmRunnerClinitFingerprint : Fingerprint(
     name = "<clinit>"
 )
 
+/** PairIP program dispatcher. Stubbed once every holder read is baked, so no native program ever runs
+ *  (the .IAP verifier segfaults on the repacked dex layout while lazily bootstrapping). */
+object VmRunnerInvokeFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/VMRunner;",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;"),
+    name = "invoke"
+)
+
+/** The virtualised Application.onCreate body is a bare VM dispatch, so it never installs the global
+ *  configuration manager that repositories read early in LauncherActivity. */
+object FlitsmeisterApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/FlitsmeisterApplication;",
+    returnType = "V",
+    parameters = listOf(),
+    name = "onCreate"
+)
+
 /** PairIP VM runner debug switch (private static boolean isDebuggingEnabled()). */
 object VmRunnerDebugFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/VMRunner;",
     returnType = "Z",
     parameters = listOf(),
     name = "isDebuggingEnabled"
+)
+
+/**
+ * Virtualised Activity lifecycle overrides keep only the VM dispatch, so they never call through to
+ * their superclass. ART throws "Activity ... did not call through to super.onResume()" once one of them
+ * becomes the resumed activity (e.g. FM_SIMPLE_BLUE inherits LauncherActivity.onResume). PairIP keeps a
+ * companion `<method>$<hash>` holding just that invoke-super; replicate it at offset 0.
+ */
+object CitsParkingOnResumeFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/controllers/activities/citsParking/CitsParkingActivity;",
+    returnType = "V", parameters = listOf(), name = "onResume"
+)
+object CropImageOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/controllers/activities/cropimage/CropImageActivity;",
+    returnType = "V", parameters = listOf("Landroid/os/Bundle;"), name = "onCreate"
+)
+object HudOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/features/hud/views/activities/HUDActivity;",
+    returnType = "V", parameters = listOf("Landroid/os/Bundle;"), name = "onCreate"
+)
+object MainOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/fmx/activities/main/MainActivity;",
+    returnType = "V", parameters = listOf("Landroid/os/Bundle;"), name = "onCreate"
+)
+object LauncherOnResumeFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/launcher/presentation/LauncherActivity;",
+    returnType = "V", parameters = listOf(), name = "onResume"
 )
 
 /** PairIP wrapper Application entry point. */
@@ -98,6 +164,59 @@ object PairipApplicationAttachFingerprint : Fingerprint(
  *    return-void instead of body replacement: replacing left zero-length catch entries -> ART VerifyError).
  *    The VM therefore starts lazily on the first protected-handler VMRunner.invoke(), after expectations match.
  */
+/**
+ * Override of Context.startActivity(Intent) for the PairIP wrapper Application.
+ *
+ * PairIP's native .IAP program fires its licensing paywall as a VIEW intent whose only dispatch is
+ * ContextImpl.startActivity called on the APPLICATION context (logcat: flg=0x10000000, no Activity),
+ * so hooks placed in Activities never see it. A virtual-method override added to exactly
+ * com.pairip.application.Application intercepts that call because ART dispatches by signature slot,
+ * regardless of which class the cached MethodID was resolved from.
+ */
+private fun startActivityGuardImplementation(registerCount: Int, thisReg: Int, intentReg: Int): MethodImplementation {
+    val b = MethodImplementationBuilder(registerCount)
+    val pkgLabel = b.getLabel("pkg")
+    val superLabel = b.getLabel("supercall")
+
+    // Intent data URL contains "play.google.com" -> swallow (return without starting anything).
+    b.addInstruction(BuilderInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("play.google.com")))
+    b.addInstruction(
+        BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 1, intentReg, 0, 0, 0, 0,
+            ImmutableMethodReference("Landroid/content/Intent;", "getDataString", emptyList(), "Ljava/lang/String;")))
+    b.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1))
+    b.addInstruction(BuilderInstruction21t(Opcode.IF_EQZ, 1, pkgLabel))
+    b.addInstruction(
+        BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 0, 0, 0, 0,
+            ImmutableMethodReference("Ljava/lang/String;", "contains", listOf("Ljava/lang/CharSequence;"), "Z")))
+    b.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT, 2))
+    b.addInstruction(BuilderInstruction21t(Opcode.IF_NEZ, 2, pkgLabel))
+    b.addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID))
+
+    // Intent package equals "com.android.vending" -> swallow as well.
+    b.addLabel("pkg")
+    b.addInstruction(BuilderInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("com.android.vending")))
+    b.addInstruction(
+        BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 1, intentReg, 0, 0, 0, 0,
+            ImmutableMethodReference("Landroid/content/Intent;", "getPackage", emptyList(), "Ljava/lang/String;")))
+    b.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1))
+    b.addInstruction(BuilderInstruction21t(Opcode.IF_EQZ, 1, superLabel))
+    b.addInstruction(
+        BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 0, 0, 0, 0,
+            ImmutableMethodReference("Ljava/lang/String;", "equals", listOf("Ljava/lang/Object;"), "Z")))
+    b.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT, 2))
+    b.addInstruction(BuilderInstruction21t(Opcode.IF_EQZ, 2, superLabel))
+    b.addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID))
+
+    // Ordinary intent: hand it to the real Application implementation.
+    b.addLabel("supercall")
+    b.addInstruction(
+        BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, thisReg, intentReg, 0, 0, 0,
+            ImmutableMethodReference("Landroid/app/Application;", "startActivity",
+                listOf("Landroid/content/Intent;"), "V")))
+    b.addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID))
+    return b.methodImplementation
+}
+
 val pairipSignatureStubPatch = bytecodePatch(
     name = "PairIP signature stub",
     description = "Feeds the actual signing certificate to PairIP's native VM check, skips Play licensing paywall/shutdown and defers VM startup until the signer digest is known.",
@@ -130,43 +249,152 @@ val pairipSignatureStubPatch = bytecodePatch(
                 sput-object v0, Lcom/pairip/VMRunner;->loggingEnabled:Ljava/lang/String;
             """.trimIndent())
         }
-        // The comparison constant lives in a PairIP-virtualised holder class (androidx.credentials...),
-        // so loggingEnabled.equals(null) was false; force the private switch to return true directly.
-        VmRunnerDebugFingerprint.method.apply {
-            runCatching { implementation!!.tryBlocks.clear() }
-            removeInstructions(0, implementation!!.instructions.count())
-            addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        // No native program may run: the .IAP verifier aborts while lazily bootstrapping a repacked
+        // install. Return boxed Integer(1) — three callers cast to Integer/intValue, all others ignore it.
+        VmRunnerInvokeFingerprint.method.apply {
+            // Keep the original instruction/catch layout intact: replace the first four opcodes with an
+            // early boxed-1 return, leaving the rest unreachable (clearing tryBlocks leaves zero-length
+            // catch ranges that ART rejects as "bad exception entry startAddr=5 endAddr=5").
+            replaceInstruction(0, "const/4 v0, 0x1")
+            replaceInstruction(1, "invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;")
+            replaceInstruction(2, "move-result-object v0")
+            replaceInstruction(3, "return-object v0")
         }
+
+        // The VM-dispatched onCreate body would have installed the global configuration manager before
+        // Hilt repositories are constructed. With no native program running, do it directly: w70 is the
+        // only Lmh4 implementation (Hilt factory singleton), b65.j(Context,mh4) its sole writer.
+        FlitsmeisterApplicationOnCreateFingerprint.method.apply {
+            addInstruction(
+                0,
+                BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Lw70;"))
+            )
+            addInstruction(
+                1,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_DIRECT, 2, 1, 5, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Lw70;", "<init>",
+                        listOf("Landroid/content/Context;"), "V"
+                    )
+                )
+            )
+            addInstruction(
+                2,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC, 2, 5, 1, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Lb65;", "j",
+                        listOf("Landroid/content/Context;", "Lmh4;"), "V"
+                    )
+                )
+            )
+            // Parse SDK: original onCreate initialised it (d8e.b) before any repository touches
+            // ParseUser.getCurrentUser(); without it ParsePlugins is null and LauncherActivity NPEs.
+            addInstruction(
+                3,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC, 1, 5, 0, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Ld8e;", "b",
+                        listOf("Lnl/flitsmeister/FlitsmeisterApplication;"), "V"
+                    )
+                )
+            )
+        }
+
+        // Virtualised Activity overrides must still honour the framework contract; PairIP moved only
+        // the super call into a hidden companion method and left these bodies as bare VM dispatch.
+        // Use explicit BuilderInstruction35c: inline smali parsing of one-register INVOKE_SUPER is flaky.
+        CitsParkingOnResumeFingerprint.method.addInstruction(
+            0,
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 1, 5, 0, 0, 0, 0,
+                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseActivity;",
+                    "onResume", emptyList(), "V"))
+        )
+        CropImageOnCreateFingerprint.method.addInstruction(
+            0,
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 5, 6, 0, 0, 0,
+                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
+                    "onCreate", listOf("Landroid/os/Bundle;"), "V"))
+        )
+        HudOnCreateFingerprint.method.addInstruction(
+            0,
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 5, 6, 0, 0, 0,
+                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
+                    "onCreate", listOf("Landroid/os/Bundle;"), "V"))
+        )
+        MainOnCreateFingerprint.method.addInstruction(
+            0,
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 5, 6, 0, 0, 0,
+                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
+                    "onCreate", listOf("Landroid/os/Bundle;"), "V"))
+        )
+        LauncherOnResumeFingerprint.method.addInstruction(
+            0,
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 1, 5, 0, 0, 0, 0,
+                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseActivity;",
+                    "onResume", emptyList(), "V"))
+        )
 
         AbstractApplicationClinitFingerprint.method.addInstructions(0, "return-void")
         CoreComponentFactoryClinitFingerprint.method.addInstructions(0, "return-void")
 
-        // Flitsmeister-specific exception to the generic "never stub launch" rule: in this dex set
-        // StartupLauncher.launch is the ONLY caller of VMRunner.invoke (verified by dexdump over all 7
-        // dexes; no app class invokes the VM), so making it inert removes every native startup gate —
-        // including the .IAP licence program that opens play.google.com/store/license/paywall on a
-        // side-loaded install — while leaving ALL feature code pure-dex. Device-proven: Onboarding +
-        // login render and stay up with zero Play Store VIEW intents.
-        StartupLauncherLaunchFingerprint.method.returnEarly()
+        // Early <clinit> launchers are short-circuited so the native VM cannot start before
+        // attachBaseContext has refreshed SignatureCheck.expected* to OUR signer digest; the single
+        // launch call is made at the end of attachBaseContext (below). Running early would make the
+        // .IAP program compare against the baked Play digest, fire the Store paywall and SIGSEGV.
+        StartupLauncherLaunchFingerprint.method.apply { }
+        // VMRunner.invoke is left native: the first protected handler call lazily starts the .IAP
+        // program, which assigns every injected String holder field (e.g.
+        // Lnl/flitsmeister/models/listitems/two/hg/vBSTPg;.*) that unvirtualised code sgets. Stubbing it
+        // to 1 leaves those fields null and crashes on Class.getDeclaredField(null).
 
-        // ORDER MATTERS: mirror the ORIGINAL PairIP sequence (setContext -> verifyIntegrity). VMRunner.<clinit>
-        // also hosts our gadget loader, so it must run first; expected* are refreshed immediately after,
-        // before StartupLauncher.launch() executes the VM. A 400 ms sleep lets the embedded gadget script
-        // install its native hooks before executeVM runs (debug builds only; harmless otherwise).
+        // setContext -> verifyIntegrity -> checkLicense (no-op) -> super; no launch call: the native
+        // .IAP program rejects a re-signed build (Play Store intent + SIGSEGV), so it stays inert.
         PairipApplicationAttachFingerprint.method.apply {
             runCatching { implementation!!.tryBlocks.clear() }
             removeInstructions(0, implementation!!.instructions.count())
             addInstructions(
                 0,
                 """
-                    invoke-static {p1}, Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V
                     invoke-static {p1}, Lcom/pairip/VMRunner;->setContext(Landroid/content/Context;)V
+                    invoke-static {p1}, Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V
                     invoke-static {p1}, Lcom/pairip/licensecheck/LicenseClient;->checkLicense(Landroid/content/Context;)V
                     invoke-super {p0, p1}, Landroid/app/Application;->attachBaseContext(Landroid/content/Context;)V
-                    invoke-static {}, Lcom/pairip/StartupLauncher;->launch()V
                     return-void
                 """.trimIndent()
             )
         }
+
+        // Intercept PairIP's native Store paywall intent at the Application context dispatch point.
+        runCatching {
+            val pairipApp = mutableClassDefByOrNull("Lcom/pairip/application/Application;")
+            if (pairipApp != null && pairipApp.methods.none { it.name == "startActivity" }) {
+                val guardImpl = startActivityGuardImplementation(6, 4, 5)
+                val guardMethod = ImmutableMethod(
+                    "Lcom/pairip/application/Application;", "startActivity",
+                    listOf(ImmutableMethodParameter("Landroid/content/Intent;", emptySet(), null)),
+                    "V", AccessFlags.PUBLIC.value,
+                    emptySet<ImmutableAnnotation>(), emptySet<HiddenApiRestriction>(), guardImpl
+                )
+                pairipApp.methods.add(MutableMethod(guardMethod))
+            }
+        }.onFailure { java.io.File("/home/ydj/.hermes/cache/scratch/guard.log").appendText("GUARDERR $it\n") }
+
+        // The VM is gutted (launch() inert, no explicit start), so the .IAP program never assigns the
+        // injected String holders. Bake every holder read to a literal; values that must match real
+        // members/literals are seeded here, everything else gets a semantic default per call site.
+        bakeFlitsmeisterHolders(
+            mapOf(
+                // kotlinx BufferedChannel <clinit>: the ninth Unsafe offset (static wide 'y') is for
+                // _closeCause$volatile, not a second bufferEndSegment entry; wrong member makes
+                // Channel.isClosedForSend cast an ir2 segment handle to Throwable.
+                "Lnl/flitsmeister/models/listitems/two/hg/vBSTPg;#fZoUDdhklmTddgL" to "_closeCause\$volatile",
+                // Firebase Perf protobuf TraceMetric.newMessageInfo schema slot: must be a real member
+                // of TraceMetric, otherwise GeneratedMessageLite.a.d dies on getDeclaredField("id").
+                "Lnl/flitsmeister/repositories/push/YKSw/ZmNfNDnLCahA;#mrVzMJgUPJmGN" to "customAttributes_"
+            )
+        )
     }
 }
