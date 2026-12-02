@@ -352,10 +352,12 @@ val pairipSignatureStubPatch = bytecodePatch(
         // the foreground notification and now never runs. Post a minimal one ourselves so Android does not
         // raise ForegroundServiceDidNotStartInTimeException after its 5 s grace window.
         if (!vmAlive) BaseServiceOnCreateFingerprint.method.apply {
+            // Inject immediately after super.onCreate(): before any preference conditional that can
+            // return early, but late enough that the Context/NotificationManager are usable.
             addInstructions(
-                implementation!!.instructions.count() - 1,
+                1,
                 """
-                const-string v0, "fm_service"
+                const-string v0, "notification"
                 invoke-virtual {p0, v0}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
                 move-result-object v1
                 check-cast v1, Landroid/app/NotificationManager;
@@ -382,8 +384,9 @@ val pairipSignatureStubPatch = bytecodePatch(
                 move-result-object v3
                 const/16 v4, 0x3039
                 const/16 v5, 0x8
-                check-cast p0, Landroid/app/Service;
-                invoke-virtual {p0, v4, v3, v5}, Landroid/app/Service;->startForeground(ILandroid/app/Notification;I)V
+                move-object v0, p0
+                check-cast v0, Landroid/app/Service;
+                invoke-virtual {v0, v4, v3, v5}, Landroid/app/Service;->startForeground(ILandroid/app/Notification;I)V
                 """.trimIndent()
             )
         }
