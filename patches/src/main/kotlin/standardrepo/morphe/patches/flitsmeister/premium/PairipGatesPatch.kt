@@ -343,12 +343,49 @@ val pairipSignatureStubPatch = bytecodePatch(
                 ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
                     "onCreate", listOf("Landroid/os/Bundle;"), "V"))
         )
-        if (!vmAlive) MainOnCreateFingerprint.method.addInstruction(
-            0,
-            BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 5, 6, 0, 0, 0,
-                ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
-                    "onCreate", listOf("Landroid/os/Bundle;"), "V"))
-        )
+        if (!vmAlive) MainOnCreateFingerprint.method.apply {
+            addInstruction(
+                0,
+                BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 5, 6, 0, 0, 0,
+                    ImmutableMethodReference("Lnl/flitsmeister/controllers/activities/base/BaseViewBindingActivity;",
+                        "onCreate", listOf("Landroid/os/Bundle;"), "V"))
+            )
+            // The .IAP program normally runs MapLibre.getInstance(this) before inflating fragments;
+            // without it the first attached page throws
+            // org.maplibre.android.exceptions.MapLibreConfigurationException from MapView.<init>.
+            // EdgeToEdge.enable is likewise part of the original onCreate (see MainComponentActivity).
+            addInstructions(
+                1,
+                """
+                invoke-static {p0}, Lorg/maplibre/android/MapLibre;->getInstance(Landroid/content/Context;)Lorg/maplibre/android/MapLibre;
+                move-result-object v0
+                const/4 v2, 0x3
+                const/4 v1, 0x0
+                invoke-static {p0, v1, v1, v2, v1}, Landroidx/activity/EdgeToEdge;->enable${'$'}default(Landroidx/activity/ComponentActivity;Landroidx/activity/SystemBarStyle;Landroidx/activity/SystemBarStyle;ILjava/lang/Object;)V
+                """
+            )
+            // The .IAP program normally attaches the two-fragment pager adapter to viewPager after
+            // setContentView. With VMRunner inert nothing does, so the map/list fragments never attach:
+            // the window shows only static XML chrome (black body + search bar) and input goes nowhere.
+            addInstructions(
+                6,
+                """
+                invoke-virtual {p0}, Lnl/flitsmeister/fmx/activities/main/MainActivity;->x()Landroidx/viewbinding/ViewBinding;
+                move-result-object v0
+                invoke-interface {v0}, Landroidx/viewbinding/ViewBinding;->getRoot()Landroid/view/View;
+                move-result-object v0
+                const v1, 0x7f0a0622
+                invoke-static {v0, v1}, Landroidx/viewbinding/ViewBindings;->findChildViewById(Landroid/view/View;I)Landroid/view/View;
+                move-result-object v0
+                check-cast v0, Landroidx/viewpager/widget/ViewPager;
+                iget-object v1, p0, Lnl/flitsmeister/fmx/activities/main/MainActivity;->p2:Ltyi;
+                invoke-interface {v1}, Lapa;->getValue()Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, Landroidx/viewpager/widget/PagerAdapter;
+                invoke-virtual {v0, v1}, Landroidx/viewpager/widget/ViewPager;->setAdapter(Landroidx/viewpager/widget/PagerAdapter;)V
+                """
+            )
+        }
         if (!vmAlive) LauncherOnResumeFingerprint.method.apply {
             addInstruction(
                 0,
