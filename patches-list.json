@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.506.0",
+  "version": "0.507.0",
   "patches": [
     {
       "name": "Bypass Play install check",
@@ -618,6 +618,37 @@
       "options": []
     },
     {
+      "name": "Fix Display settings & System theme",
+      "description": "Stops Settings -> Display from crashing (theme spinner index -1) and adds a \"System default\" app theme that follows the phone's light/dark mode.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.imdb.mobile",
+          "name": "Imdb",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#DA19C8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.3.7.109370600",
+              "versionCodes": {
+                "ARM64_V8A": 109370600,
+                "ARMEABI_V7A": 109370600,
+                "X86_64": 109370600,
+                "X86": 109370600
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix: Fair Value",
       "description": "Recomputes the masked Fair Value as price * (1 + upside) from the parsed fields.",
       "default": true,
@@ -1198,6 +1229,37 @@
                 "X86": 1660
               },
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip event validation race",
+      "description": "Bypasses Insider AnalyticsEvent regex validation so events created before configure() do not crash.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
