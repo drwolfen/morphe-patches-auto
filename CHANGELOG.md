@@ -4,7 +4,7 @@
 
 ### Features
 
-* **Imdb:** Enable Pro for 9.3.7.109370600 ([f24c0bb](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/f24c0bb))
+* **Imdb:** Fix Display settings crash + System default theme for 9.3.7.109370600 ([f24c0bb](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/f24c0bb))
 * **Untappdllc:** Enable Premium for 5.0.3
 * **Duolingo:** Enable Max for 6.105.2
 * **Flitsmeister:** Enable Pro for 15.2.0
