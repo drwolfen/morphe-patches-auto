@@ -67,9 +67,16 @@ val billingAlwaysOkPatch = bytecodePatch(
         fun forceResultCode(fp: Fingerprint, insertAtStart: Boolean) {
             val m = fp.method
             if (insertAtStart) {
-                // p0=this; the first non-this parameter (BillingResult) sits at registerCount - paramCount.
+                // regs: p0=this, explicit arguments occupy the last ins slots. BillingResult is the
+                // first declared argument => registerCount - paramSlots + 1 (wide J/D args take 2).
                 val impl = m.implementation!!
-                val paramReg = impl.registerCount - m.parameters.size
+                val ref = m as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+                var paramSlots = 1 // receiver
+                for (p in ref.parameterTypes) {
+                    val t = p.toString()
+                    paramSlots += if (t == "J" || t == "D") 2 else 1
+                }
+                val paramReg = impl.registerCount - paramSlots + 1
                 m.addInstructions(
                     0,
                     """

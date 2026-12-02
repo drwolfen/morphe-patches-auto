@@ -78,33 +78,5 @@ val enableFlitsmeisterProPatch = bytecodePatch(
             }
         }
         check(flipped >= 1) { "PRO: Lole.<clinit> Boolean.FALSE seed missing" }
-
-        // Analytics validators: `Lnn$b;->a/b` (Insider SDK event/parameter regexes) are assigned only by
-        // the PairIP-protected init program (`Lmsb;->h`), which never runs with the VM gutted. Every event
-        // built on onboarding completion then dies:
-        //   IllegalStateException: Event validation regex not configured.
-        // Repoint the four null reads at an eagerly self-initialised, permissive instance that already
-        // exists in plain dex (logback's `[a-z0-9_-]{1,120}` pattern) instead of constructing a new Vef.
-        val nn = mutableClassDefByOrNull("Lnn;") ?: error("PRO: no Insider AnalyticsEvent class")
-        var repointed = 0
-        for (m in nn.methods) {
-            val impl = m.implementation ?: continue
-            for (i in impl.instructions.indices) {
-                val ins = impl.instructions[i]
-                if (ins.opcode != Opcode.SGET_OBJECT) continue
-                val ref = (ins as? ReferenceInstruction)?.reference?.toString() ?: continue
-                if (!ref.startsWith("Lnn\$b;->")) continue
-                val reg = (ins as OneRegisterInstruction).registerA
-                m.replaceInstruction(
-                    i,
-                    BuilderInstruction21c(
-                        Opcode.SGET_OBJECT, reg,
-                        ImmutableFieldReference("Lf57;", "C1", "Lvef;")
-                    )
-                )
-                repointed++
-            }
-        }
-        check(repointed >= 2) { "PRO: Lnn\$b validator reads not found ($repointed)" }
     }
 }

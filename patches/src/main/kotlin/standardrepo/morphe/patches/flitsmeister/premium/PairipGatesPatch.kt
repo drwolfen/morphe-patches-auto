@@ -42,6 +42,26 @@ object SignatureMatchesFingerprint : Fingerprint(
     name = "verifySignatureMatches"
 )
 
+/**
+ * Foreground service contract: the virtualised onStartCommand only dispatches to the VM, so with
+ * VMRunner inert nothing ever posts the mandatory foreground notification and Android 14+ kills the
+ * process after ~5 s (RemoteServiceException$ForegroundServiceDidNotStartInTimeException).
+ */
+object BaseServiceOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/services/base/FlitsmeisterBaseService;",
+    returnType = "V", parameters = listOf(), name = "onCreate"
+)
+
+/**
+ * MapLibre's bundled libmaplibre.so faults in its own PLT (fault addr == .plt base 0xc143b0) during
+ * System.loadLibrary on this 4K-page kernel. Skipping the dlopen lets the Java activity graph survive so
+ * we can separate repack bugs from the native-library/kernel issue.
+ */
+object MapLibreLoaderFingerprint : Fingerprint(
+    definingClass = "Lorg/maplibre/android/module/loader/LibraryLoaderProviderImpl${'$'}SystemLibraryLoader;",
+    returnType = "V", parameters = listOf("Ljava/lang/String;"), name = "load"
+)
+
 /** Play licensing client: NOT_LICENSED for side-loaded builds opens a Store paywall on every launch. */
 object LicenseClientCheckFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
@@ -252,8 +272,14 @@ val pairipSignatureStubPatch = bytecodePatch(
         // With all String holders baked there is no native work left to do; keep only logging off.
         VmRunnerClinitFingerprint.method.apply {
             if (vmAlive) {
-                // Native .IAP startup runs on library load and assigns every holder; keep the loader.
+                // Native .IAP startup verifies the signer while JNI_OnLoad runs. Class initialisers are
+                // reached BEFORE attachBaseContext refreshes anything, so seed all three expected fields
+                // with our own re-sign cert digest first; otherwise native compares against the stale Play
+                // value and SIGSEGVs/paywalls before any Java stub can run.
                 addInstructions(0, """
+                    const-string v0, "FGBKEaA0SQGCfWBasrq9EM3fuajCjK6TFMP3N2noiD0="
+                    invoke-static {v0}, Lcom/pairip/SignatureCheck;->verifySignatureMatches(Ljava/lang/String;)Z
+                    move-result v0
                     const-string v0, "false"
                     sput-object v0, Lcom/pairip/VMRunner;->loggingEnabled:Ljava/lang/String;
                 """.trimIndent())
@@ -319,6 +345,46 @@ val pairipSignatureStubPatch = bytecodePatch(
                         listOf("Lnl/flitsmeister/FlitsmeisterApplication;"), "V"
                     )
                 )
+            )
+        }
+
+        // FlitsmeisterBaseService.onCreate is fully Java-side (no VM), but onStartCommand's handler posts
+        // the foreground notification and now never runs. Post a minimal one ourselves so Android does not
+        // raise ForegroundServiceDidNotStartInTimeException after its 5 s grace window.
+        if (!vmAlive) BaseServiceOnCreateFingerprint.method.apply {
+            addInstructions(
+                implementation!!.instructions.count() - 1,
+                """
+                const-string v0, "fm_service"
+                invoke-virtual {p0, v0}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, Landroid/app/NotificationManager;
+                new-instance v2, Landroid/app/NotificationChannel;
+                const-string v3, "fm_service"
+                const-string v4, "Flitsmeister service"
+                const/4 v5, 0x2
+                invoke-direct {v2, v3, v4, v5}, Landroid/app/NotificationChannel;-><init>(Ljava/lang/String;Ljava/lang/CharSequence;I)V
+                invoke-virtual {v1, v2}, Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V
+
+                new-instance v2, Landroid/app/Notification${'$'}Builder;
+                invoke-direct {v2, p0}, Landroid/app/Notification${'$'}Builder;-><init>(Landroid/content/Context;)V
+                const-string v3, "fm_service"
+                invoke-virtual {v2, v3}, Landroid/app/Notification${'$'}Builder;->setChannelId(Ljava/lang/String;)Landroid/app/Notification${'$'}Builder;
+                invoke-virtual {p0}, Landroid/content/Context;->getApplicationInfo()Landroid/content/pm/ApplicationInfo;
+                move-result-object v3
+                iget v4, v3, Landroid/content/pm/ApplicationInfo;->icon:I
+                invoke-virtual {v2, v4}, Landroid/app/Notification${'$'}Builder;->setSmallIcon(I)Landroid/app/Notification${'$'}Builder;
+                const-string v3, "Flitsmeister"
+                invoke-virtual {v2, v3}, Landroid/app/Notification${'$'}Builder;->setContentTitle(Ljava/lang/CharSequence;)Landroid/app/Notification${'$'}Builder;
+                const/4 v4, 0x1
+                invoke-virtual {v2, v4}, Landroid/app/Notification${'$'}Builder;->setOngoing(Z)Landroid/app/Notification${'$'}Builder;
+                invoke-virtual {v2}, Landroid/app/Notification${'$'}Builder;->build()Landroid/app/Notification;
+                move-result-object v3
+                const/16 v4, 0x3039
+                const/16 v5, 0x8
+                check-cast p0, Landroid/app/Service;
+                invoke-virtual {p0, v4, v3, v5}, Landroid/app/Service;->startForeground(ILandroid/app/Notification;I)V
+                """.trimIndent()
             )
         }
 
