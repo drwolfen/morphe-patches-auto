@@ -20,6 +20,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import standardrepo.morphe.compatibility.Compat
+import standardrepo.morphe.patches.imdb.fixes.fixDisplayThemePatch
 
 object IsProVariantFingerprint : Fingerprint(
     definingClass = "Lcom/imdb/mobile/application/AppVersionHolder\$Companion;",
@@ -56,6 +57,7 @@ val enablePremiumPatch = bytecodePatch(
     description = "Enables the IMDb Pro app-variant paths and account-level Pro membership flags."
 ) {
     compatibleWith(Compat.IMDB)
+    dependsOn(fixDisplayThemePatch)
 
     execute {
         IsProVariantFingerprint.method.returnEarly(true)
