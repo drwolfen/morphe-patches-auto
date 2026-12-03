@@ -454,6 +454,77 @@ val pairipSignatureStubPatch = bytecodePatch(
                 invoke-virtual {v0, v1}, Landroidx/viewpager/widget/ViewPager;->setAdapter(Landroidx/viewpager/widget/PagerAdapter;)V
                 """
             )
+            // The .IAP program also runs MainActivity.setupTopAppContent and setUpTabViews: the two
+            // ComposeView hosts in activity_main stay empty without them (only the static XML search
+            // label remains visible). Their generated content lambdas survive as synthetic classes,
+            // so reattach them directly. y9b = setupTopAppContent's top-level ComposableLambda body;
+            // m8b = setUpTabViews' bottom navigation body.
+            addInstructions(
+                implementation!!.instructions.count() - 1,
+                """
+                const v1, 0x7f0a0287
+                invoke-virtual {p0, v1}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+                move-result-object v0
+                check-cast v0, Landroidx/compose/ui/platform/ComposeView;
+                """
+            )
+            addInstruction(
+                implementation!!.instructions.count() - 1,
+                BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Lm8b;"))
+            )
+            addInstruction(
+                implementation!!.instructions.count() - 1,
+                BuilderInstruction35c(Opcode.INVOKE_DIRECT, 2, 1, 5, 0, 0, 0,
+                    ImmutableMethodReference("Lm8b;", "<init>",
+                        listOf("Lnl/flitsmeister/fmx/activities/main/MainActivity;"), "V"))
+            )
+            addInstructions(
+                implementation!!.instructions.count() - 1,
+                """
+                const v2, 2016718149
+                const/4 v3, 0x1
+                invoke-static {v2, v3, v1}, Landroidx/compose/runtime/internal/ComposableLambdaKt;->composableLambdaInstance(IZLjava/lang/Object;)Landroidx/compose/runtime/internal/ComposableLambda;
+                move-result-object v1
+                invoke-virtual {v0, v1}, Landroidx/compose/ui/platform/ComposeView;->setContent(Lp89;)V
+
+                const v1, 0x7f0a05c0
+                invoke-virtual {p0, v1}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+                move-result-object v0
+                check-cast v0, Landroidx/compose/ui/platform/ComposeView;
+                const/4 v2, 0x0
+                """
+            )
+            addInstruction(
+                implementation!!.instructions.count() - 1,
+                BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Ly9b;"))
+            )
+            addInstruction(
+                implementation!!.instructions.count() - 1,
+                BuilderInstruction35c(Opcode.INVOKE_DIRECT, 3, 1, 5, 6 - 4, 0, 0,
+                    ImmutableMethodReference("Ly9b;", "<init>",
+                        listOf("Ljava/lang/Object;", "I"), "V"))
+            )
+            addInstructions(
+                implementation!!.instructions.count() - 1,
+                """
+                const v2, -1541514878
+                const/4 v3, 0x1
+                invoke-static {v2, v3, v1}, Landroidx/compose/runtime/internal/ComposableLambdaKt;->composableLambdaInstance(IZLjava/lang/Object;)Landroidx/compose/runtime/internal/ComposableLambda;
+                move-result-object v1
+                invoke-virtual {v0, v1}, Landroidx/compose/ui/platform/ComposeView;->setContent(Lp89;)V
+
+                const v1, 0x7f0a04f2
+                invoke-virtual {p0, v1}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+                move-result-object v0
+                check-cast v0, Landroid/view/ViewGroup;
+                invoke-virtual {p0}, Landroid/app/Activity;->getLayoutInflater()Landroid/view/LayoutInflater;
+                move-result-object v2
+                const v3, 0x7f0d0169
+                invoke-virtual {v0}, Landroid/view/ViewGroup;->removeAllViews()V
+                invoke-virtual {v2, v3, v0}, Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;)Landroid/view/View;
+                return-void
+                """
+            )
         }
         if (!vmAlive) LauncherOnResumeFingerprint.method.apply {
             addInstruction(
