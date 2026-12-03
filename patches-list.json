@@ -1,7 +1,81 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.513.0",
+  "version": "0.515.0",
   "patches": [
+    {
+      "name": "AMOLED dark theme",
+      "description": "Turns the dark theme's page background pure black while keeping cards and accents readable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.duolingo",
+          "name": "Duolingo",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#57CB01",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.106.7",
+              "versionCodes": {
+                "ARM64_V8A": 2508,
+                "ARMEABI_V7A": 2508,
+                "X86_64": 2508,
+                "X86": 2508
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.105.2",
+              "versionCodes": {
+                "ARM64_V8A": 2497,
+                "ARMEABI_V7A": 2497,
+                "X86_64": 2497,
+                "X86": 2497
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.105.1",
+              "versionCodes": {
+                "ARM64_V8A": 2496,
+                "ARMEABI_V7A": 2496,
+                "X86_64": 2496,
+                "X86": 2496
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.101.2",
+              "versionCodes": {
+                "ARM64_V8A": 2476,
+                "ARMEABI_V7A": 2476,
+                "X86_64": 2476,
+                "X86": 2476
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.101.1",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass Play install check",
       "description": "Reports the installer as com.android.vending so the sideload block on onboarding never trips.",
