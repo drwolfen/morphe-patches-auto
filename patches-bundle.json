@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T09:09:58",
-  "description": "# 0.512.0\n\nEnable Pro for nl.flitsmeister v15.2.0 (auto-generated).",
-  "download_url": "https://github.com/drwolfen/morphe-patches-auto/releases/download/v0.512.0/patches-0.512.0.mpp",
+  "created_at": "2026-12-03T13:19:17",
+  "description": "# 0.513.0\n\nEnable Super for com.duolingo v6.106.7 (auto-generated).",
+  "download_url": "https://codeberg.org/StandardRepo/morphe-patches-auto/releases/download/v0.513.0/patches-0.513.0.mpp",
   "signature_download_url": "",
-  "version": "0.512.0"
+  "version": "0.513.0"
 }
