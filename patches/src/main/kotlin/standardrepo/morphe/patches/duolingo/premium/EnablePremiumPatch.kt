@@ -20,6 +20,7 @@ val enablePremiumPatch = bytecodePatch(
     description = "Unlocks Duolingo Max: auto-discovered Super gates plus GOLD subscriber level, paid/plus flags and immersive (Max) subscription."
 ) {
     compatibleWith(Compat.DUOLINGO)
+    dependsOn(disableLoginIntegrityPatch)
 
     execute {
         // LoggedIn(User) wrapper: `this` is dead after the original iput, so reuse v0 as scratch.
