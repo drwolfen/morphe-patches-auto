@@ -12,6 +12,8 @@ val unlimitedEnergyPatch = bytecodePatch(
     compatibleWith(Compat.DUOLINGO)
 
     execute {
-        EnergyConfigInitFingerprint.method.addInstruction(0, "move p1, p2")
+        for (method in mutableClassDefBy("Lcom/duolingo/core/energy/models/EnergyConfig;").methods) {
+            if (method.name == "<init>") method.addInstruction(0, "move p1, p2")
+        }
     }
 }

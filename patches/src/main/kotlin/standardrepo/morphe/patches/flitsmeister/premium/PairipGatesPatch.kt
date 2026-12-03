@@ -275,7 +275,12 @@ val pairipSignatureStubPatch = bytecodePatch(
         // Never load libpairipcore.so: its JNI_OnLoad runs the .IAP startup program itself, which fires
         // the Play "license/paywall?id=..." intent and SIGSEGVs on a re-signed APK before any Java stub.
         // With all String holders baked there is no native work left to do; keep only logging off.
+        val traceVmRunner = System.getenv("CRACKPIPE_FM_TRACE") != null
         VmRunnerClinitFingerprint.method.apply {
+            if (traceVmRunner) println(
+                "[fm] VMRunner.<clinit> resolved insns=${implementation?.instructions?.count()} " +
+                    "vmAlive=$vmAlive skipPairipcore=$skipPairipcore"
+            )
             if (skipPairipcore && !vmAlive) {
                 runCatching { implementation!!.tryBlocks.clear() }
                 removeInstructions(0, implementation!!.instructions.count())
