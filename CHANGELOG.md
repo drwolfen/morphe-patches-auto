@@ -1,5 +1,23 @@
 # Changelog
 
+[0.513.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.512.0...v0.513.0) (2026-12-03)
+
+### Features
+
+* **Duolingo:** Enable Super for 6.106.7 ([226597e](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/226597e))
+* **Untappdllc:** Enable Premium for 5.0.3
+* **Flitsmeister:** Enable Pro for 15.2.0
+* **Imdb:** Enable Pro for 9.3.7.109370600
+* **Bend:** Enable Premium for 7.8.0
+* **Example App:** Enable Premium for 1.0.0
+* **Sleep:** Enable Premium for 20261006
+* **The Washington Post:** Enable Premium for 7.20.1 (3247)
+* **Blurwallpaper:** Enable Pro for 3.0.0
+* **Icon Pack Studio:** Enable Pro for 2.5 build 003
+* **Investing:** Enable Pro for 6.52
+* **Smart Launcher:** Enable Pro for 6.6 build 026
+* **Airhorn:** Enable Premium for 3.11
+
 ## [0.512.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.511.0...v0.512.0) (2026-12-03)
 
 ### Features
@@ -4512,13 +4530,3 @@
 * **Sleep:** Enable Premium for 20261006
 * **Investing:** Enable Pro for 6.52
 * **Duolingo:** Enable Super for 6.101.2
-
-## [0.59.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.58.0...v0.59.0) (2026-10-19)
-
-### Features
-
-* **Duolingo:** Enable Super for 6.101.2 ([7afdd8b](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/7afdd8b))
-* **Bend:** Enable Premium for 7.8.0
-* **Example App:** Enable Premium for 1.0.0
-* **Sleep:** Enable Premium for 20261006
-* **Investing:** Enable Pro for 6.52
