@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.517.0",
+  "version": "0.518.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -729,7 +729,7 @@
     },
     {
       "name": "Enable Video Calling",
-      "description": "Enables Duolingo video call (Max) features.",
+      "description": "Enables Duolingo video call (Max) features and unlocks the video-call path levels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
