@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.517.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.516.0...v0.517.0) (2026-12-04)
+
+### Features
+
+* **Duolingo:** Enable Super for 6.106.7 ([190bb64](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/190bb64))
+
 [0.516.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.515.0...v0.516.0) (2026-12-03)
 
 ### Features
