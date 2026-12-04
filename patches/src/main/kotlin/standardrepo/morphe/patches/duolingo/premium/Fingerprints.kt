@@ -199,3 +199,12 @@ object NewPathPopupInputsInitFingerprint : Fingerprint(
     returnType = "V",
     name = "<init>"
 )
+
+// --- path video-call level tap handler (feature-gate + promo launcher) ---
+
+object VideoCallPathHandlerFingerprint : Fingerprint(
+    definingClass = "Ln5m;",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Lcom/duolingo/data/path/common/PathLevelClientData\$VideoCall;", "Lqbz;", "Lt89;"),
+    name = "a"
+)

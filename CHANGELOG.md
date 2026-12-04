@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.520.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.519.0...v0.520.0) (2026-12-04)
+
+### Features
+
+* **Duolingo:** Enable Super for 6.106.7 ([e7b665b](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/e7b665b))
+
+[0.519.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.518.0...v0.519.0) (2026-12-04)
+
+### Features
+
+* **Duolingo:** skip the video-call Super promo on path levels and start VideoCallActivity directly ([n5m gate override])
+
 [0.518.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.517.0...v0.518.0) (2026-12-04)
 
 ### Features
