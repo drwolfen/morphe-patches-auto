@@ -192,3 +192,10 @@ object RampupTimerTickFingerprint : Fingerprint(
     parameters = listOf("I"),
     name = "<init>"
 )
+// --- NewPathPopupInputs (per-level popup data used by the path screen) ---
+
+object NewPathPopupInputsInitFingerprint : Fingerprint(
+    definingClass = "Lrrs;",
+    returnType = "V",
+    name = "<init>"
+)
