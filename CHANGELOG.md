@@ -1,5 +1,11 @@
 # Changelog
 
+[0.518.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.517.0...v0.518.0) (2026-12-04)
+
+### Features
+
+* **Duolingo:** Enable Super for 6.106.7 ([ec46866](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/ec46866))
+
 ## [0.517.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.516.0...v0.517.0) (2026-12-04)
 
 ### Features
@@ -4538,14 +4544,3 @@
 * **Sleep:** Enable Premium for 20261006
 * **Investing:** Enable Pro for 6.52
 * **Duolingo:** Enable Super for 6.101.2
-
-## [0.61.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.60.0...v0.61.0) (2026-10-20)
-
-### Features
-
-* **Duolingo:** Enable Super for 6.101.2 ([942f396](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/942f396))
-* **Bend:** Enable Premium for 7.8.0
-* **Example App:** Enable Premium for 1.0.0
-* **Sleep:** Enable Premium for 20261006
-* **Blurwallpaper:** Enable Pro for 3.0.0
-* **Investing:** Enable Pro for 6.52
