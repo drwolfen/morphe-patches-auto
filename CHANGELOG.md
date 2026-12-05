@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.524.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.523.0...v0.524.0) (2026-12-05)
+
+### Features
+
+* **The Wall Street Journal:** Enable Super for 15.14.0.44975 ([6d3cff1](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/6d3cff1))
+
 [0.523.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.522.0...v0.523.0) (2026-12-05)
 
 ### Features
