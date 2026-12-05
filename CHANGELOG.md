@@ -1,5 +1,11 @@
 # Changelog
 
+[0.523.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.522.0...v0.523.0) (2026-12-05)
+
+### Features
+
+* **The Wall Street Journal:** Enable Super for 15.14.0.44975 ([d7dddcf](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/d7dddcf))
+
 ## [0.522.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.521.0...v0.522.0) (2026-12-05)
 
 ### Features
@@ -4547,17 +4553,6 @@
 ### Features
 
 * **Blurwallpaper:** Enable Pro for 3.0.0 ([a4579a8](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/a4579a8))
-* **Bend:** Enable Premium for 7.8.0
-* **Example App:** Enable Premium for 1.0.0
-* **Sleep:** Enable Premium for 20261006
-* **Investing:** Enable Pro for 6.52
-* **Duolingo:** Enable Super for 6.101.2
-
-## [0.63.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.62.0...v0.63.0) (2026-10-20)
-
-### Features
-
-* **Blurwallpaper:** Enable Pro for 3.0.0 ([447aabf](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/447aabf))
 * **Bend:** Enable Premium for 7.8.0
 * **Example App:** Enable Premium for 1.0.0
 * **Sleep:** Enable Premium for 20261006
