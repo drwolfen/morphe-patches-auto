@@ -1,6 +1,6 @@
 {
-  "created_at": "2026-12-05T11:31:03",
-  "description": "# 0.522.0\n\nEnable Super for com.duolingo v6.106.7 (auto-generated).",
+  "created_at": "2026-12-05T11:31:23",
+  "description": "# 0.522.0\n\nPromoted to stable \u2014 Experimental tag removed for Duolingo, Airhorn, Imdb, Icon Pack Studio, Untappdllc, Smart Launcher, The Washington Post.",
   "download_url": "https://github.com/drwolfen/morphe-patches-auto/releases/download/v0.522.0/patches-0.522.0.mpp",
   "signature_download_url": "",
   "version": "0.522.0"
