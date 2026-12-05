@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.522.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.521.0...v0.522.0) (2026-12-05)
+
+### Features
+
+* **Duolingo:** promoted to stable — Experimental tag removed ([1da7c12](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/1da7c12))
+* **Airhorn:** promoted to stable — Experimental tag removed
+* **Imdb:** promoted to stable — Experimental tag removed
+* **Icon Pack Studio:** promoted to stable — Experimental tag removed
+* **Untappdllc:** promoted to stable — Experimental tag removed
+* **Smart Launcher:** promoted to stable — Experimental tag removed
+* **The Washington Post:** promoted to stable — Experimental tag removed
+
 [0.521.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.520.0...v0.521.0) (2026-12-05)
 
 ### Features
