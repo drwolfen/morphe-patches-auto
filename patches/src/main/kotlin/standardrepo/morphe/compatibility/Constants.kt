@@ -31,7 +31,7 @@ object Compat {
         name = "Duolingo",
         packageName = "com.duolingo",
         appIconColor = 0x57CB01,
-        targets = listOf(AppTarget("6.106.7", 2508, isExperimental = true),  AppTarget("6.105.2", 2497, isExperimental = true), AppTarget("6.105.1", 2496, isExperimental = true), AppTarget("6.101.2", 2476, isExperimental = true), AppTarget("6.101.1", isExperimental = true) )
+        targets = listOf(AppTarget("6.106.7", 2508),  AppTarget("6.105.2", 2497), AppTarget("6.105.1", 2496), AppTarget("6.101.2", 2476), AppTarget("6.101.1") )
     )
 
     val BEND = Compatibility(
@@ -59,21 +59,21 @@ object Compat {
         name = "Untappdllc",
         packageName = "com.untappdllc.app",
         appIconColor = 0xDFA200,
-        targets = listOf(AppTarget("5.0.3", 2147102969, isExperimental = true))
+        targets = listOf(AppTarget("5.0.3", 2147102969))
     )
 
     val AIRHORN = Compatibility(
         name = "Airhorn",
         packageName = "apps.infinite.airhorn",
         appIconColor = 0xB4A6CE,
-        targets = listOf(AppTarget("3.11", 40, isExperimental = true))
+        targets = listOf(AppTarget("3.11", 40))
     )
 
     val SMARTLAUNCHER = Compatibility(
         name = "Smart Launcher",
         packageName = "ginlemon.flowerfree",
         appIconColor = 0x2E9E6B,
-        targets = listOf(AppTarget("6.6 build 026", 660260, isExperimental = true))
+        targets = listOf(AppTarget("6.6 build 026", 660260))
     )
 
     val ICONPACKSTUDIO = Compatibility(
@@ -101,7 +101,7 @@ object Compat {
         name = "Imdb",
         packageName = "com.imdb.mobile",
         appIconColor = 0xDA19C8,
-        targets = listOf(AppTarget("9.3.7.109370600", 109370600, isExperimental = true))
+        targets = listOf(AppTarget("9.3.7.109370600", 109370600))
     )
 
     // Entries are appended by the crackpipe generator:
