@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.522.0",
+  "version": "0.523.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -719,6 +719,37 @@
                 "X86": 660260
               },
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Super",
+      "description": "Auto-generated: unlocks The Wall Street Journal Super.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#57BBE4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.0.44975",
+              "versionCodes": {
+                "ARM64_V8A": 710044975,
+                "ARMEABI_V7A": 710044975,
+                "X86_64": 710044975,
+                "X86": 710044975
+              },
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }

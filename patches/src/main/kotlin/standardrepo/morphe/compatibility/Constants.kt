@@ -104,6 +104,13 @@ object Compat {
         targets = listOf(AppTarget("9.3.7.109370600", 109370600))
     )
 
+    val READER_SP = Compatibility(
+        name = "The Wall Street Journal",
+        packageName = "wsj.reader_sp",
+        appIconColor = 0x57BBE4,
+        targets = listOf(AppTarget("15.14.0.44975", 710044975, isExperimental = true))
+    )
+
     // Entries are appended by the crackpipe generator:
     // val APP_NAME = Compatibility(
     //     name = "App Name",
