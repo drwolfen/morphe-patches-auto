@@ -118,13 +118,12 @@ val enablePremiumPatch = bytecodePatch(
                 """
                 invoke-virtual {p1}, Lcom/dowjones/router/data/ArticleNavigationParams;->getSourceUrl()Ljava/lang/String;
                 move-result-object v0
-                if-nez v0, :cp_dj_no_src
-                goto :cp_dj_make
-                :cp_dj_no_src
-                const-string v0, "https://www.wsj.com/"
-                :cp_dj_make
-                const-string v2, "https://web.archive.org/web/2026if_/"
-                invoke-virtual {v2, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+                const-string v3, "https://web.archive.org/web/2026if_/"
+                new-instance v2, Ljava/lang/StringBuilder;
+                invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+                invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+                invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
                 move-result-object v0
                 new-instance v1, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;
                 invoke-direct {v1, v0}, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;-><init>(Ljava/lang/String;)V
