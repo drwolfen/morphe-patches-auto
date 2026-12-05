@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T11:31:23",
-  "description": "# 0.522.0\n\nPromoted to stable \u2014 Experimental tag removed for Duolingo, Airhorn, Imdb, Icon Pack Studio, Untappdllc, Smart Launcher, The Washington Post.",
-  "download_url": "https://github.com/drwolfen/morphe-patches-auto/releases/download/v0.522.0/patches-0.522.0.mpp",
+  "created_at": "2026-12-05T11:41:31",
+  "description": "# 0.523.0\n\nEnable Super for wsj.reader_sp v15.14.0.44975 (auto-generated).",
+  "download_url": "https://codeberg.org/StandardRepo/morphe-patches-auto/releases/download/v0.523.0/patches-0.523.0.mpp",
   "signature_download_url": "",
-  "version": "0.522.0"
+  "version": "0.523.0"
 }
