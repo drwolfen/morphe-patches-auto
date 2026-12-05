@@ -1,34 +1,60 @@
 /**
  * Copyright 2026 crackpipe
- * Auto-generated for wsj.reader_sp v15.14.0.44975 - do not edit by hand.
+ * Hand-written for wsj.reader_sp v15.14.0.44975.
  */
 
 package standardrepo.morphe.patches.reader_sp.premium
 
 import app.morphe.patcher.Fingerprint
 
-object AFLoggerFingerprint : Fingerprint(
-    definingClass = "Lcom/appsflyer/internal/AFf1cSDK;",
-    returnType = "Z",
-    name = "AFLogger"
+/** PaywallDecisionResponseJsonKt.toPaywallDecision(...) -> PaywallDecision */
+object PaywallDecisionMapperFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/paywall/content_access/data/remote/PaywallDecisionResponseJsonKt;",
+    name = "toPaywallDecision",
+    returnType = "Lcom/dowjones/paywall/content_access/data/domain/PaywallDecision;",
+    parameters = listOf("Lcom/dowjones/paywall/content_access/data/remote/PaywallDecisionResponseJson;")
 )
 
-object StartActivityForResultFingerprint : Fingerprint(
-    definingClass = "Landroidx/activity/ComponentActivity;",
+/** DJAccessControlService.hasPrimaryAccess(): Z */
+object HasPrimaryAccessFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/accesscontrol/DJAccessControlService;",
+    name = "hasPrimaryAccess",
+    returnType = "Z"
+)
+
+/** DJAccessControlService.isRegistrationGated(): Z */
+object IsRegistrationGatedFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/accesscontrol/DJAccessControlService;",
+    name = "isRegistrationGated",
+    returnType = "Z"
+)
+
+/** ArticleNavDestination$Companion.from(ArticleLinkData): ArticleNavDestination */
+object ArticleNavDestinationFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/router/data/ArticleNavDestination\$Companion;",
+    name = "from",
+    returnType = "Lcom/dowjones/router/data/ArticleNavDestination;",
+    parameters = listOf("Lcom/dowjones/query/fragment/ArticleLinkData;")
+)
+
+/** ArticleNavDestination$Companion.from(ArticleByUrlQuery$ArticleByUrl): ArticleNavDestination */
+object FromArticleByUrlFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/router/data/ArticleNavDestination\$Companion;",
+    name = "from",
+    returnType = "Lcom/dowjones/router/data/ArticleNavDestination;",
+    parameters = listOf("Lcom/dowjones/query/ArticleByUrlQuery\$ArticleByUrl;")
+)
+
+/** DJRouter.navigate(ArticleScreenFlow, ArticleNavigationParams, String?, Boolean?, Boolean?) */
+object DJRouterNavigateFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/router/DJRouter;",
+    name = "navigate",
     returnType = "V",
-    parameters = listOf("Landroid/content/Intent;", "I"),
-    name = "startActivityForResult"
-)
-
-object StartActivityForResultFingerprintComponentActivity : Fingerprint(
-    definingClass = "Landroidx/activity/ComponentActivity;",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Intent;", "I", "Landroid/os/Bundle;"),
-    name = "startActivityForResult"
-)
-
-object AFLoggerFingerprintAFf1bSDK : Fingerprint(
-    definingClass = "Lcom/appsflyer/internal/AFf1bSDK;",
-    returnType = "Ljava/util/Map;",
-    name = "AFLogger"
+    parameters = listOf(
+        "Lcom/dowjones/model/api/article/ArticleScreenFlow;",
+        "Lcom/dowjones/router/data/ArticleNavigationParams;",
+        "Ljava/lang/String;",
+        "Ljava/lang/Boolean;",
+        "Ljava/lang/Boolean;"
+    )
 )
