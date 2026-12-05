@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.524.0",
+  "version": "0.525.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -729,7 +729,7 @@
     },
     {
       "name": "Enable Super",
-      "description": "Auto-generated: unlocks The Wall Street Journal Super.",
+      "description": "Unlocks The Wall Street Journal subscriber access: full articles without paywall, plus markets, watchlist and ePaper gating that reads the primary-access predicate.",
       "default": true,
       "category": null,
       "compatiblePackages": [
