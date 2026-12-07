@@ -115,15 +115,6 @@ object VmRunnerInvokeFingerprint : Fingerprint(
     name = "invoke"
 )
 
-/** The virtualised Application.onCreate body is a bare VM dispatch, so it never installs the global
- *  configuration manager that repositories read early in LauncherActivity. */
-object FlitsmeisterApplicationOnCreateFingerprint : Fingerprint(
-    definingClass = "Lnl/flitsmeister/FlitsmeisterApplication;",
-    returnType = "V",
-    parameters = listOf(),
-    name = "onCreate"
-)
-
 /** PairIP VM runner debug switch (private static boolean isDebuggingEnabled()). */
 object VmRunnerDebugFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/VMRunner;",
@@ -250,11 +241,6 @@ val pairipSignatureStubPatch = bytecodePatch(
         // injected String holder (no bake), deferring VM start until after attachBaseContext's digest
         // refresh. Disables all rewrites that assume a gutted VM.
         val vmAlive = System.getenv("CRACKPIPE_FM_VM_ALIVE") != null
-        // CRACKPIPE_FM_SKIP_PAIRIPCORE=1: seed the signer digest, then skip the Java-side dlopen of
-        // libpairipcore. Instrumented libraries still pull it in through DT_NEEDED on first use; by then
-        // SignatureCheck already holds our digest, so their JNI_OnLoad verification passes instead of
-        // faulting in executeVM at pc 0x5e4dc.
-        val skipPairipcore = System.getenv("CRACKPIPE_FM_SKIP_PAIRIPCORE") != null
 
         SignatureMatchesFingerprint.method.apply {
             runCatching { implementation!!.tryBlocks.clear() }
@@ -275,25 +261,7 @@ val pairipSignatureStubPatch = bytecodePatch(
         // Never load libpairipcore.so: its JNI_OnLoad runs the .IAP startup program itself, which fires
         // the Play "license/paywall?id=..." intent and SIGSEGVs on a re-signed APK before any Java stub.
         // With all String holders baked there is no native work left to do; keep only logging off.
-        val traceVmRunner = System.getenv("CRACKPIPE_FM_TRACE") != null
         VmRunnerClinitFingerprint.method.apply {
-            if (traceVmRunner) println(
-                "[fm] VMRunner.<clinit> resolved insns=${implementation?.instructions?.count()} " +
-                    "vmAlive=$vmAlive skipPairipcore=$skipPairipcore"
-            )
-            if (skipPairipcore && !vmAlive) {
-                runCatching { implementation!!.tryBlocks.clear() }
-                removeInstructions(0, implementation!!.instructions.count())
-                addInstructions(0, """
-                    const-string v0, "FGBKEaA0SQGCfWBasrq9EM3fuajCjK6TFMP3N2noiD0="
-                    invoke-static {v0}, Lcom/pairip/SignatureCheck;->verifySignatureMatches(Ljava/lang/String;)Z
-                    move-result v0
-                    const-string v0, "false"
-                    sput-object v0, Lcom/pairip/VMRunner;->loggingEnabled:Ljava/lang/String;
-                    return-void
-                """.trimIndent())
-                return@apply
-            }
             if (vmAlive) {
                 // Native .IAP startup verifies the signer while JNI_OnLoad runs. Class initialisers are
                 // reached BEFORE attachBaseContext refreshes anything, so seed all three expected fields
@@ -326,49 +294,6 @@ val pairipSignatureStubPatch = bytecodePatch(
             replaceInstruction(1, "invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;")
             replaceInstruction(2, "move-result-object v0")
             replaceInstruction(3, "return-object v0")
-        }
-
-        // The VM-dispatched onCreate body would have installed the global configuration manager before
-        // Hilt repositories are constructed. With no native program running, do it directly: w70 is the
-        // only Lmh4 implementation (Hilt factory singleton), b65.j(Context,mh4) its sole writer.
-        FlitsmeisterApplicationOnCreateFingerprint.method.apply {
-            if (vmAlive) return@apply
-            addInstruction(
-                0,
-                BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Lw70;"))
-            )
-            addInstruction(
-                1,
-                BuilderInstruction35c(
-                    Opcode.INVOKE_DIRECT, 2, 1, 5, 0, 0, 0,
-                    ImmutableMethodReference(
-                        "Lw70;", "<init>",
-                        listOf("Landroid/content/Context;"), "V"
-                    )
-                )
-            )
-            addInstruction(
-                2,
-                BuilderInstruction35c(
-                    Opcode.INVOKE_STATIC, 2, 5, 1, 0, 0, 0,
-                    ImmutableMethodReference(
-                        "Lb65;", "j",
-                        listOf("Landroid/content/Context;", "Lmh4;"), "V"
-                    )
-                )
-            )
-            // Parse SDK: original onCreate initialised it (d8e.b) before any repository touches
-            // ParseUser.getCurrentUser(); without it ParsePlugins is null and LauncherActivity NPEs.
-            addInstruction(
-                3,
-                BuilderInstruction35c(
-                    Opcode.INVOKE_STATIC, 1, 5, 0, 0, 0, 0,
-                    ImmutableMethodReference(
-                        "Ld8e;", "b",
-                        listOf("Lnl/flitsmeister/FlitsmeisterApplication;"), "V"
-                    )
-                )
-            )
         }
 
         // FlitsmeisterBaseService.onCreate is fully Java-side (no VM), but onStartCommand's handler posts
