@@ -33,4 +33,5 @@ settings {
 }
 
 include(":extensions:iconpackstudio")
+include(":extensions:wsj")
 include(":patches:stub")

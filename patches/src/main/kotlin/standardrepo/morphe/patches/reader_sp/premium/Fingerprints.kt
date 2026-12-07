@@ -45,6 +45,27 @@ object FromArticleByUrlFingerprint : Fingerprint(
     parameters = listOf("Lcom/dowjones/query/ArticleByUrlQuery\$ArticleByUrl;")
 )
 
+/** PaywallDecisionRequestKt.toRequestJson(PaywallDecisionRequest, String, String, Z) */
+object PaywallRequestJsonFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/paywall/content_access/data/domain/PaywallDecisionRequestKt;",
+    name = "toRequestJson",
+    returnType = "Lcom/dowjones/paywall/content_access/data/remote/PaywallDecisionRequestJson;"
+)
+
+/** ApolloClientHiltModule.provideApolloClient(...) — disables auto persisted queries (POST bodies). */
+object ApolloClientProviderFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/network/di/ApolloClientHiltModule;",
+    name = "provideApolloClient",
+    returnType = "Lcom/apollographql/apollo/ApolloClient;"
+)
+
+/** DJAccessTokenInterceptor.access$addAuthHeader(interceptor, ApolloRequest.Builder, String) */
+object AccessTokenAddHeaderFingerprint : Fingerprint(
+    definingClass = "Lcom/dowjones/network/interceptor/DJAccessTokenInterceptor;",
+    name = "access\$addAuthHeader",
+    returnType = "V"
+)
+
 /** DJRouter.navigate(ArticleScreenFlow, ArticleNavigationParams, String?, Boolean?, Boolean?) */
 object DJRouterNavigateFingerprint : Fingerprint(
     definingClass = "Lcom/dowjones/router/DJRouter;",

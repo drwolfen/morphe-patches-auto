@@ -11,7 +11,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11n
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import standardrepo.morphe.compatibility.Compat
 
 /**
@@ -35,6 +40,7 @@ val enablePremiumPatch = bytecodePatch(
     description = "Unlocks The Wall Street Journal subscriber access: full articles without paywall, plus markets, watchlist and ePaper gating that reads the primary-access predicate."
 ) {
     compatibleWith(Compat.READER_SP)
+    extendWith("extensions/wsj.mpe")
 
     execute {
         // 1. Domain decision mapper -> force only the boolean arg, preserve all server fields.
@@ -55,78 +61,73 @@ val enablePremiumPatch = bytecodePatch(
         HasPrimaryAccessFingerprint.method.returnEarly(true)
         IsRegistrationGatedFingerprint.method.returnEarly(false)
 
-        // 3. The GraphQL article body itself is server-gated for anonymous tokens
-        //    ("anonymous access denied on article body for paid content"), so the native
-        //    reader renders header + empty body. Route article taps into the in-app browser,
-        //    pointed at the Wayback Machine's archived copy of the same URL: that snapshot
-        //    carries the full SSR text while every paywall script stays inert.
-        ArticleNavDestinationFingerprint.method.apply {
+        // 3. Always ask the paywall decision service for a permanently-free article so it mints
+        //    a temp JWT scoped to that free id (the real requested id stays in the query).
+        PaywallRequestJsonFingerprint.method.apply {
+            var at = -1
+            for ((index, instruction) in implementation!!.instructions.withIndex()) {
+                if (instruction.opcode != Opcode.NEW_INSTANCE) continue
+                val ref = (instruction as? ReferenceInstruction)?.reference as? TypeReference ?: continue
+                if (ref.toString() == "Lcom/dowjones/paywall/content_access/data/remote/Content;") {
+                    at = index
+                    break
+                }
+            }
+            check(at >= 0) { "PaywallDecisionRequest Content construction not found" }
             addInstructions(
-                0,
+                at,
                 """
-                invoke-virtual {p1}, Lcom/dowjones/query/fragment/ArticleLinkData;->getSourceUrl()Ljava/lang/String;
-                move-result-object v0
-                if-eqz v0, :cp_orig
-                invoke-virtual {v0}, Ljava/lang/String;->length()I
-                move-result v1
-                if-eqz v1, :cp_orig
-                const-string v1, "https://web.archive.org/web/2026if_/"
-                invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v1
-                new-instance v0, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;
-                invoke-direct {v0, v1}, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;-><init>(Ljava/lang/String;)V
-                return-object v0
-                :cp_orig
+                const-string/jumbo v3, "https://www.wsj.com/opinion/santas-got-a-brand-new-labubu-65a31794"
+                const-string/jumbo v4, "SB12235076071078073574604593606383028878110"
                 """
             )
         }
 
-        // Deep links / "article by URL" results resolve through a sibling overload that
-        // carries the GraphQL Article object instead of an ArticleLinkData fragment.
-        FromArticleByUrlFingerprint.method.apply {
+        // 4. Disable Apollo auto persisted queries: requests become POST document bodies, whose
+        //    gateway path does not compare JWT content id with the query variables id.
+        ApolloClientProviderFingerprint.method.apply {
+            var call = -1
+            for ((index, instruction) in implementation!!.instructions.withIndex()) {
+                val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.name == "autoPersistedQueries\$default") {
+                    call = index
+                    break
+                }
+            }
+            check(call >= 0) { "ApolloClient autoPersistedQueries call not found" }
+            var patched = false
+            for (i in (call - 1) downTo maxOf(0, call - 12)) {
+                val insn = implementation!!.instructions[i] as? OneRegisterInstruction ?: continue
+                if (insn.opcode == Opcode.CONST_4 && insn.registerA == 3) {
+                    replaceInstruction(i, "const/4 v3, 0x0")
+                    patched = true
+                } else if (insn.opcode == Opcode.CONST_4 && insn.registerA == 4 &&
+                    (insn as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral != 0
+                ) {
+                    replaceInstruction(i, "const/4 v4, 0x0")
+                    patched = true
+                }
+            }
+            check(patched) { "autoPersistedQueries default mask not found" }
+        }
+
+        // 5. For ArticleContent operations only, attach the cached guest JWT instead of the app's
+        //    own token (which is minted for a gated id / absent before sign-in).
+        AccessTokenAddHeaderFingerprint.method.apply {
             addInstructions(
                 0,
                 """
-                invoke-virtual {p1}, Lcom/dowjones/query/ArticleByUrlQuery${'$'}ArticleByUrl;->getArticle()Lcom/dowjones/query/ArticleByUrlQuery${'$'}Article;
+                iget-object v0, p1, Lcom/apollographql/apollo/api/ApolloRequest${'$'}Builder;->a:Lcom/apollographql/apollo/api/Operation;
+                if-eqz v0, :cpwsj_done
+                invoke-interface {v0}, Lcom/apollographql/apollo/api/Operation;->name()Ljava/lang/String;
                 move-result-object v0
-                if-eqz v0, :cp_url_orig
-                invoke-virtual {v0}, Lcom/dowjones/query/ArticleByUrlQuery${'$'}Article;->getSourceUrl()Ljava/lang/String;
-                move-result-object v1
-                if-eqz v1, :cp_url_orig
-                invoke-virtual {v1}, Ljava/lang/String;->length()I
+                const-string/jumbo v1, "ArticleContent"
+                invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v2
-                if-eqz v2, :cp_url_orig
-                const-string v2, "https://web.archive.org/web/2026if_/"
-                invoke-virtual {v2, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v1
-                new-instance v0, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;
-                invoke-direct {v0, v1}, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;-><init>(Ljava/lang/String;)V
-                return-object v0
-                :cp_url_orig
-                """
-            )
-        }
-
-        // The main feed / deep-link navigation path builds ArticleNavDestination.NativeView
-        // directly in DJRouter (never through Companion.from), so the two hooks above are not
-        // enough: replace that construction with an InAppBrowser on the archived URL while
-        // keeping the rest of navigate() (idType, product, nav call) untouched.
-        DJRouterNavigateFingerprint.method.apply {
-            removeInstructions(2, 4)
-            addInstructions(
-                2,
-                """
-                invoke-virtual {p1}, Lcom/dowjones/router/data/ArticleNavigationParams;->getSourceUrl()Ljava/lang/String;
-                move-result-object v0
-                const-string v3, "https://web.archive.org/web/2026if_/"
-                new-instance v2, Ljava/lang/StringBuilder;
-                invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
-                invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-                invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-                invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-                move-result-object v0
-                new-instance v1, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;
-                invoke-direct {v1, v0}, Lcom/dowjones/router/data/ArticleNavDestination${'$'}InAppBrowser;-><init>(Ljava/lang/String;)V
+                if-eqz v2, :cpwsj_done
+                invoke-static {}, Lstandardrepo/morphe/extension/wsj/CpToken;->get()Ljava/lang/String;
+                move-result-object p2
+                :cpwsj_done
                 """
             )
         }
