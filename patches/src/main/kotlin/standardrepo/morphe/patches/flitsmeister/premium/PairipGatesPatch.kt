@@ -115,6 +115,15 @@ object VmRunnerInvokeFingerprint : Fingerprint(
     name = "invoke"
 )
 
+/** The virtualised Application.onCreate body is a bare VM dispatch, so it never installs the global
+ *  configuration manager that repositories read early in LauncherActivity. */
+object FlitsmeisterApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = "Lnl/flitsmeister/FlitsmeisterApplication;",
+    returnType = "V",
+    parameters = listOf(),
+    name = "onCreate"
+)
+
 /** PairIP VM runner debug switch (private static boolean isDebuggingEnabled()). */
 object VmRunnerDebugFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/VMRunner;",
@@ -294,6 +303,49 @@ val pairipSignatureStubPatch = bytecodePatch(
             replaceInstruction(1, "invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;")
             replaceInstruction(2, "move-result-object v0")
             replaceInstruction(3, "return-object v0")
+        }
+
+        // The VM-dispatched onCreate body would have installed the global configuration manager before
+        // Hilt repositories are constructed. With no native program running, do it directly: w70 is the
+        // only Lmh4 implementation (Hilt factory singleton), b65.j(Context,mh4) its sole writer.
+        FlitsmeisterApplicationOnCreateFingerprint.method.apply {
+            if (vmAlive) return@apply
+            addInstruction(
+                0,
+                BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Lw70;"))
+            )
+            addInstruction(
+                1,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_DIRECT, 2, 1, 5, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Lw70;", "<init>",
+                        listOf("Landroid/content/Context;"), "V"
+                    )
+                )
+            )
+            addInstruction(
+                2,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC, 2, 5, 1, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Lb65;", "j",
+                        listOf("Landroid/content/Context;", "Lmh4;"), "V"
+                    )
+                )
+            )
+            // Parse SDK: original onCreate initialised it (d8e.b) before any repository touches
+            // ParseUser.getCurrentUser(); without it ParsePlugins is null and LauncherActivity NPEs.
+            addInstruction(
+                3,
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC, 1, 5, 0, 0, 0, 0,
+                    ImmutableMethodReference(
+                        "Ld8e;", "b",
+                        listOf("Lnl/flitsmeister/FlitsmeisterApplication;"), "V"
+                    )
+                )
+            )
         }
 
         // FlitsmeisterBaseService.onCreate is fully Java-side (no VM), but onStartCommand's handler posts
