@@ -2,9 +2,12 @@
 
 ## [0.528.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.527.0...v0.528.0) (2026-12-07)
 
+### Bug Fixes
+
+* **Imdb:** keep native title/person navigation; stop routing clicks to pro.imdb.com's sign-in wall ([5c82020](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/5c82020))
+
 ### Features
 
-* **Imdb:** Enable Pro for 9.3.7.109370600 ([5c82020](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/5c82020))
 * **Duolingo:** Enable Super for 6.106.7
 * **Untappdllc:** Enable Premium for 5.0.3
 * **Flitsmeister:** Enable Pro for 15.2.0
