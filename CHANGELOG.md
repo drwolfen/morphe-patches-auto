@@ -5,6 +5,7 @@
 ### Features
 
 * **Flitsmeister:** Enable Pro for 15.2.0 ([e799f5c](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/e799f5c))
+* **Flitsmeister:** Restore application init — rebuilds the PairIP-virtualised `Application.onCreate` startup (Hilt configuration manager, Parse SDK, default Firebase app, Rive native runtime), fixing the crash right after login.
 
 ## [0.529.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.528.0...v0.529.0) (2026-12-07)
 
