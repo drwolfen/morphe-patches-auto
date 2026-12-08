@@ -1,10 +1,17 @@
 # Changelog
 
+## [0.533.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.532.0...v0.533.0) (2026-12-08)
+
+### Features
+
+* **Nytimes:** Enable Max for 12.0.0 ([29c4b98](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/29c4b98))
+
 ## [0.532.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.531.0...v0.532.0) (2026-12-08)
 
 ### Features
 
 * **Flitsmeister:** Enable Pro for 15.2.0 ([81ccd80](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/81ccd80))
+* **Flitsmeister:** Restore native MapLibre library — replaces the PairIP-instrumented `libmaplibre.so` (unresolved PLT stub → SIGSEGV at `0xc143b0` inside `System.loadLibrary` on Android 17) with a clean arm64 ELF, fixing the immediate close right after launch.
 
 ## [0.530.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.529.0...v0.530.0) (2026-12-07)
 
