@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.545.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.544.0...v0.545.0) (2026-12-09)
+
+### Features
+
+* **Speedtest:** Enable Premium for 7.1.5 ([59edb9a](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/59edb9a))
+
 ## [0.544.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.543.0...v0.544.0) (2026-12-09)
 
 ### Features
