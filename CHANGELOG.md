@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.540.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.539.0...v0.540.0) (2026-12-09)
+
+### Features
+
+* **Airhorn:** Enable Premium for 3.5.2 ([7b021a6](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/7b021a6))
+
 ## [0.539.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.538.0...v0.539.0) (2026-12-09)
 
 ### Features
