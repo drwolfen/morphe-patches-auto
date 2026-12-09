@@ -1,16 +1,16 @@
 # Changelog
 
+## [0.543.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.542.0...v0.543.0) (2026-12-09)
+
+### Features
+
+* **Speedtest:** Enable Premium for 7.1.5 ([a010de7](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/a010de7))
+
 ## [0.542.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.541.0...v0.542.0) (2026-12-09)
 
 ### Features
 
-* **Speedtest:** Enable Premium for 7.1.5 ([4f78aef](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/4f78aef))
-
-## [0.541.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.540.0...v0.541.0) (2026-12-09)
-
-### Features
-
-* **Speedtest:** Remove Ads for 7.1.5 ([pending])
+* **Speedtest:** Enable Premium for 7.1.5 ([a35a615](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/a35a615))
 
 ## [0.540.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.539.0...v0.540.0) (2026-12-09)
 
