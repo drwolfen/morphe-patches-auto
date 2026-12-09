@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.537.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.536.0...v0.537.0) (2026-12-09)
+
+### Features
+
+* **Nytimes:** Enable Max for 12.0.0 ([01850e9](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/01850e9))
+
 ## [0.536.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.535.0...v0.536.0) (2026-12-09)
 
 ### Maintenance
