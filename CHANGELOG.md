@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.547.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.546.0...v0.547.0) (2026-12-10)
+
+### Features
+
+* **The Guardian:** Enable Premium for 6.243.23599 ([1d7a979](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/1d7a979))
+
 ## [0.546.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.545.0...v0.546.0) (2026-12-10)
 
 ### Maintenance
