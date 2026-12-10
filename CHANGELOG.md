@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.548.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.547.0...v0.548.0) (2026-12-10)
+
+### Features
+
+* **Podcast Go:** Enable Premium for 2.24.4 ([882deb9](https://codeberg.org/StandardRepo/morphe-patches-auto/commit/882deb9))
+
 ## [0.547.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.546.0...v0.547.0) (2026-12-10)
 
 ### Features
