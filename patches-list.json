@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.547.0",
+  "version": "0.548.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -626,6 +626,37 @@
                 "X86": 12475013
               },
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
+      "description": "Unlocks Podcast Go premium (ad-free listening, gold theme) without buying it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "sanity.podcast.freak",
+          "name": "Podcast Go",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#F57C00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.24.4",
+              "versionCodes": {
+                "ARM64_V8A": 569,
+                "ARMEABI_V7A": 569,
+                "X86_64": 569,
+                "X86": 569
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
