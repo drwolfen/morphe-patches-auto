@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.546.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.545.0...v0.546.0) (2026-12-10)
+
+### Maintenance
+
+* Bundle metadata refreshed; patch code unchanged.
+
 ## [0.545.0](https://codeberg.org/StandardRepo/morphe-patches-auto/compare/v0.544.0...v0.545.0) (2026-12-09)
 
 ### Features
