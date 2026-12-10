@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T12:15:05",
+  "created_at": "2026-12-10T12:16:01",
   "description": "# 0.548.0\n\nEnable Premium for sanity.podcast.freak v2.24.4 (auto-generated).",
-  "download_url": "https://codeberg.org/StandardRepo/morphe-patches-auto/releases/download/v0.548.0/patches-0.548.0.mpp",
+  "download_url": "https://github.com/drwolfen/morphe-patches-auto/releases/download/v0.548.0/patches-0.548.0.mpp",
   "signature_download_url": "",
   "version": "0.548.0"
 }
